@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:amana/features/Home/presentation/screens/home_screen.dart';
+import 'package:amana/features/onboarding/presentation/screens/onboarding_screens.dart';
 import 'package:flutter/material.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -15,8 +15,8 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
     void initState() {
       super.initState();
-      Timer(Duration(seconds: 5), () {
-        Navigator.push(context, MaterialPageRoute(builder: (context) => HomeScreen()));
+      Timer(Duration(seconds: 3), () {
+        Navigator.push(context, MaterialPageRoute(builder: (context) => OnboardingScreens()));
       });
     }
 

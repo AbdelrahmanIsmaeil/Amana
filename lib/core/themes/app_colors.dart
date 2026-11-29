@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
-class AppColor {
-  AppColor._(); // عشان محدش يعمل instance من الـ class
+class AppColors {
+  AppColors._(); // عشان محدش يعمل instance من الـ class
 
+  static const Color scaffoldClr = Color(0xFFF6F7FF);
   static const Color primaryClr = Color(0xFF6B5CF6);
   static const Color primaryDarkClr = Color(0xFF5546E0);
+  static const Color titleContainerClr = Color(0xFF1E1B4B);
+  static const Color skipClr = Color(0xFF6B6F99);
+  static const Color indicatorClr = Color(0xFFD6DAFF);
   static const Color primaryLightClr = Color(0xFFE9E6FF);
   static const Color backgroundClr = Color(0xFFF5F4FF);
   static const Color surfaceClr = Color(0xFFFFFFFF);
