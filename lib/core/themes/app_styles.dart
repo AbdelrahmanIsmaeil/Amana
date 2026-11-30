@@ -60,6 +60,10 @@ class AppStyles {
     fontSize: 17,
     fontWeight: FontWeight.w800,
   );
+  static const TextStyle style18SemiBold = TextStyle(
+    fontSize: 18,
+    fontWeight: FontWeight.w700,
+  );
   static const TextStyle style28Bold = TextStyle(
     fontSize: 28,
     fontWeight: FontWeight.bold,
