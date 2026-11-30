@@ -1,4 +1,4 @@
-import 'package:amana/features/Home/presentation/screens/home_screen.dart';
+import 'package:amana/features/navigation/presentation/screens/main_screen.dart';
 import 'package:amana/features/onboarding/presentation/widgets/custom_elevated_button.dart';
 import 'package:amana/features/onboarding/presentation/widgets/custom_indicator.dart';
 import 'package:amana/features/onboarding/presentation/widgets/onbaording_text_section.dart';
@@ -110,7 +110,7 @@ Widget build(BuildContext context) {
               } else {
                 Navigator.pushReplacement(
                   context,
-                  MaterialPageRoute(builder: (context) => HomeScreen()),
+                  MaterialPageRoute(builder: (context) => MainScreen()),
                 );
               }
             },

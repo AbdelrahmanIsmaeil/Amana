@@ -18,9 +18,8 @@ class Amana extends StatelessWidget {
         scaffoldBackgroundColor: AppColors.scaffoldClr,
         appBarTheme: AppBarTheme(
           backgroundColor: AppColors.scaffoldClr,
-        )
+        ),
       ),
-
       home: SplashScreen(),
     );
   }

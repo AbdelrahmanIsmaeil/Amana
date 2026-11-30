@@ -33,7 +33,6 @@ class ItemCard extends StatelessWidget {
           ),
           child: Row(
             children: [
-              SizedBox(width: 12,),
               Container(
                 width: 100,
                 height: 100,
@@ -50,7 +49,7 @@ class ItemCard extends StatelessWidget {
                   ),
                   width: 61,
                   height: 24,
-                  child: Center(child: Text("Found")),
+                  child: Center(child: Text("Found", style: AppStyles.style11Bold.copyWith(color: AppColors.whiteClr),)),
                   ),
                   Text("Leather wallet", style: AppStyles.style16Bold,),
                   Text("Library · 2h ago", style: AppStyles.style12Medium.copyWith(color: AppColors.skipClr)),

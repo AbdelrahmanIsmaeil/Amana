@@ -1,5 +1,5 @@
 import 'package:amana/core/themes/app_colors.dart';
-import 'package:amana/features/home/presentation/screens/home_screen.dart';
+import 'package:amana/features/navigation/presentation/screens/main_screen.dart';
 import 'package:amana/features/onboarding/presentation/widgets/custom_text_button.dart';
 import 'package:flutter/material.dart';
 
@@ -33,7 +33,7 @@ class OnboardingImgSection extends StatelessWidget {
                 onPressed: () => Navigator.pushReplacement(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => const HomeScreen(),
+                    builder: (context) => const MainScreen(),
                   ),
                 ),
                 textClr: AppColors.skipClr,
