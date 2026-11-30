@@ -20,8 +20,11 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   int selectedIndex = 0;
 
-  final List<Widget> screens = [
-    HomeScreen(), LostItemScreen(), FoundItemScreen(),
+  late final List<Widget> screens = [
+    HomeScreen(
+      onLostTap: () => setState(() => selectedIndex = 1),
+      onFoundTap: () => setState(() => selectedIndex = 2),
+    ), LostItemScreen(), FoundItemScreen(),
     MyReportsScreen(), ProfileScreen(),
   ];
 

@@ -5,8 +5,12 @@ class LostItemScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Text("Lost Item Screen"),
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: Text("Lost Item Screen"),
+        ),
+      ),
     );
   }
 }

@@ -5,8 +5,12 @@ class FoundItemScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Text("Found Item Screen"),
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: Text("Found Item Screen"),
+        ),
+      ),
     );
   }
 }

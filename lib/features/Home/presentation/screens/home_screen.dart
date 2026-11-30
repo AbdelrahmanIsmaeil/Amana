@@ -1,12 +1,17 @@
 import 'package:amana/core/themes/app_colors.dart';
 import 'package:amana/core/themes/app_styles.dart';
+import 'package:amana/features/found/presentation/screens/found_item_screen.dart';
 import 'package:amana/features/home/presentation/widgets/categories_section.dart';
 import 'package:amana/features/home/presentation/widgets/circle_button.dart';
 import 'package:amana/features/home/presentation/widgets/item_card.dart';
+import 'package:amana/features/lost/presentation/screens/lost_item_screen.dart';
 import 'package:flutter/material.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key,required this.onLostTap,required this.onFoundTap});
+
+  final onLostTap;
+  final onFoundTap;
 
   @override
   Widget build(BuildContext context) {
@@ -81,9 +86,7 @@ class HomeScreen extends StatelessWidget {
                       textColor: Color(0xFF1A1545),
                       iconColor: Colors.black,
                       color: AppColors.infoClr,
-                      onTap: () {
-                        print("Lost pressed");
-                      },
+                      onTap: onLostTap,
                     ),
                     SizedBox(width: 15),
                     CircleButton(
@@ -93,9 +96,7 @@ class HomeScreen extends StatelessWidget {
                       textColor: Colors.white,
                       iconColor: Colors.white,
                       color: AppColors.primaryClr,
-                      onTap: () {
-                        print("Found pressed");
-                      },
+                      onTap: onFoundTap,
                     ),
                   ],
                 ),
