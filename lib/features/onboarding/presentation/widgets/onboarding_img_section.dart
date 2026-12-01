@@ -12,12 +12,12 @@ class OnboardingImgSection extends StatelessWidget {
     return Stack(
       children: [
         Padding(
-          padding: const EdgeInsets.only(top: 67),
+          padding: const EdgeInsets.only(top: 80),
           child: Image.asset(
             imgPath,
             width: double.infinity,
-            height: 350,
-            fit: BoxFit.fill,
+            height: 410,
+            fit: BoxFit.cover,
           ),
         ),
         Positioned(

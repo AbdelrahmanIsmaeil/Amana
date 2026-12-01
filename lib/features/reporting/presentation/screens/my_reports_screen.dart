@@ -5,8 +5,12 @@ class MyReportsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Text("My Reports Screen"),
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: Text("My Reports Screen"),
+        ),
+      ),
     );
   }
 }
