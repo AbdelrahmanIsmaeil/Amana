@@ -28,7 +28,7 @@ class CircleButton extends StatelessWidget {
       onTap: onTap,
       child: ClipOval(
         child: Container(
-          width: 165,
+          width: 160,
           height: 165,
           color: color,
           child: Stack(
