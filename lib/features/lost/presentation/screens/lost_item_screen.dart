@@ -3,6 +3,7 @@ import 'dart:developer';
 import 'package:amana/core/themes/app_colors.dart';
 import 'package:amana/core/themes/app_styles.dart';
 import 'package:amana/core/widgets/search_text_field.dart';
+import 'package:amana/features/reporting/presentation/screens/report_item.dart';
 import 'package:flutter/material.dart';
 
 class LostItemScreen extends StatelessWidget {
@@ -103,19 +104,29 @@ class LostItemScreen extends StatelessWidget {
       Positioned(
         bottom: 115,
         right: 24,
-        child: FloatingActionButton.extended(
-          icon: Icon(Icons.add, size: 30, fontWeight: FontWeight.w900, color: AppColors.whiteClr,),
-          label: Text("Report lost", style: AppStyles.style16ExtraBold.copyWith(color: AppColors.whiteClr)),
-          onPressed: () {
-            log("add pressed");
-          },
+        child: ElevatedButton.icon(
+        onPressed: () {
+          log("add pressed");
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => ReportItem()),
+          );
+        },
+        icon: Icon(Icons.add, size: 30, color: AppColors.whiteClr),
+        label: Text(
+          "Report lost",
+          style: AppStyles.style16ExtraBold.copyWith(color: AppColors.whiteClr),
+        ),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.primaryClr,
+          padding: EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          elevation: 6,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24),
+              ),
+            ),
           ),
-          tooltip: 'Report lost',
-          backgroundColor: AppColors.primaryClr,
         ),
-      ),
       ],
       ),
       ),
