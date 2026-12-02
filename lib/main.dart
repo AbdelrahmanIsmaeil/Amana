@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:amana/screens/item_details_screen.dart';
 
 void main() {
   runApp(const MyApp());
@@ -11,7 +12,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const MaterialApp(
-      home: Scaffold(
+      home: ItemDetailsScreen (
         body: Center(
           child: Text('Hello Amana', style: TextStyle(fontSize: 32)),
         ),
