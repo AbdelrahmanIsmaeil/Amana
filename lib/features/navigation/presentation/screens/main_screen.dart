@@ -25,7 +25,9 @@ class _MainScreenState extends State<MainScreen> {
       onLostTap: () => setState(() => selectedIndex = 1),
       onFoundTap: () => setState(() => selectedIndex = 2),
     ), LostItemScreen(), FoundItemScreen(),
-    MyReportsScreen(), ProfileScreen(),
+    MyReportsScreen(
+      onReportsTap: () => setState(() => selectedIndex = 3),
+    ), ProfileScreen(),
   ];
 
   @override
@@ -48,9 +50,9 @@ class _MainScreenState extends State<MainScreen> {
                 child: GNav(
                   selectedIndex: selectedIndex,
                   onTabChange: (index) => setState(() => selectedIndex = index),
-                  gap: 7,
+                  gap: 5,
                   tabBackgroundColor: AppColors.primaryClr,
-                  padding: EdgeInsets.all(9),
+                  padding: EdgeInsets.all(6),
                   tabs: [
                     GButton(icon: Icons.home, leading: SvgPicture.asset('assets/icons/home.svg', width: 34, height: 34), text: 'Home', textStyle: AppStyles.style16ExtraBold),
                     GButton(icon: Icons.search, leading: SvgPicture.asset('assets/icons/lost.svg', width: 34, height: 34), text: 'Lost', textStyle: AppStyles.style16ExtraBold),

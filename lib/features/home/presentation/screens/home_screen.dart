@@ -21,21 +21,22 @@ class HomeScreen extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Column(
               children: [
+                SizedBox(height: 16,),
                 Row(
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text("Good morning, Ahmed", style: AppStyles.style24Bold),
-                        Text("A little kindness goes a long way", style: AppStyles.style12Medium.copyWith(color: AppColors.textSecondaryClr)),
-                      ],
-                    ),
-                    Spacer(),
                     Expanded(
-                      child: CircleAvatar(
-                        radius: 32,
-                        backgroundImage: AssetImage("assets/images/personal-profile.png"),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text("Good morning, Ahmed", style: AppStyles.style24Bold),
+                          Text("A little kindness goes a long way", style: AppStyles.style12Medium.copyWith(color: AppColors.textSecondaryClr)),
+                        ],
                       ),
+                    ),
+                    CircleAvatar(
+                      radius: 32,
+                      backgroundColor: AppColors.scaffoldClr,
+                      backgroundImage: AssetImage("assets/images/personal-profile.png"),
                     )
                   ],
                 ),
