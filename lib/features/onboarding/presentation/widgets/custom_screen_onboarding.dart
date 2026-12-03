@@ -1,4 +1,4 @@
-import 'package:amana/features/navigation/presentation/screens/main_screen.dart';
+import 'package:amana/features/authentication/presentation/screens/sign_up_screen.dart';
 import 'package:amana/features/onboarding/presentation/widgets/custom_elevated_button.dart';
 import 'package:amana/features/onboarding/presentation/widgets/custom_indicator.dart';
 import 'package:amana/features/onboarding/presentation/widgets/onbaording_text_section.dart';
@@ -31,7 +31,7 @@ final subTitles = [
   "A small act of kindness can bring\n something precious back home",
   "Verify the details, connect safely,\n and turn a little trust into a happy ending",
 ];
-  final double cardHeight = 390;
+  final double cardHeight = 360;
 
 @override
 Widget build(BuildContext context) {
@@ -67,7 +67,7 @@ Widget build(BuildContext context) {
             child: Container(
               width: double.infinity,
               height: cardHeight,
-              padding: EdgeInsets.fromLTRB(24, 32, 24, 32),
+              padding: EdgeInsets.fromLTRB(24, 32, 24, 30),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(40)),
@@ -79,7 +79,7 @@ Widget build(BuildContext context) {
                     title: titles[index],
                     subTitle: subTitles[index],
                   ),
-                  SizedBox(height: 24),
+                  SizedBox(height: 20),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -98,7 +98,7 @@ Widget build(BuildContext context) {
         Positioned(
           left: 24,
           right: 24,
-          bottom: 60,
+          bottom: 42,
           child: CustomElevatedButton(
             text: index == 2 ? "Get Started" : "Next",
             onPressed: () {
@@ -110,7 +110,7 @@ Widget build(BuildContext context) {
               } else {
                 Navigator.pushReplacement(
                   context,
-                  MaterialPageRoute(builder: (context) => MainScreen()),
+                  MaterialPageRoute(builder: (context) => SignUpScreen()),
                 );
               }
             },
