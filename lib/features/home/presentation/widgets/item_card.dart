@@ -1,5 +1,6 @@
 import 'package:amana/core/themes/app_colors.dart';
 import 'package:amana/core/themes/app_styles.dart';
+import 'package:amana/features/home/presentation/screens/item_details_screen.dart';
 import 'package:flutter/material.dart';
 
 class ItemCard extends StatelessWidget {
@@ -25,9 +26,9 @@ class ItemCard extends StatelessWidget {
         separatorBuilder: (context, index) => SizedBox(height: 8,),
         itemCount: 10,
         itemBuilder: ((context, index) {
-          return InkWell(
+          return GestureDetector(
             onTap: () {
-              // Navigator.push(context, MaterialPageRoute(builder: (context) => ItemDetailsScreen()));
+              Navigator.push(context, MaterialPageRoute(builder: (context) => ItemDetailsScreen()));
             },
             child: Card(
             color: AppColors.whiteClr,
