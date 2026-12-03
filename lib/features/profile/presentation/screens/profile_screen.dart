@@ -26,7 +26,7 @@ class ProfileScreen extends StatelessWidget {
                 ProfileStats(),
                 SizedBox(height: 10),
                 ProfileMenu(onReportsTap: onReportsTap),
-                SizedBox(height: 20),
+                SizedBox(height: 30),
                 LogoutButton(),
               ],
             ),
