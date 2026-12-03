@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 class MyReportsScreen extends StatelessWidget {
-  const MyReportsScreen({super.key});
+  const MyReportsScreen({super.key, this.onReportsTap});
+  final void Function()? onReportsTap;
 
   @override
   Widget build(BuildContext context) {

@@ -25,7 +25,9 @@ class _MainScreenState extends State<MainScreen> {
       onLostTap: () => setState(() => selectedIndex = 1),
       onFoundTap: () => setState(() => selectedIndex = 2),
     ), LostItemScreen(), FoundItemScreen(),
-    MyReportsScreen(), ProfileScreen(),
+    MyReportsScreen(
+      onReportsTap: () => setState(() => selectedIndex = 3),
+    ), ProfileScreen(),
   ];
 
   @override
