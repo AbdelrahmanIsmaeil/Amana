@@ -69,7 +69,7 @@ class _ReportItemState extends State<ReportItem> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SizedBox(height: 20),
-                  LostFoundToggle(),
+                  LostFoundToggle(first: 'I Lost Something', second: 'I Found Something',),
                   SizedBox(height: 20),
                   ReportImagePicker(
                     selectedImage: selectedImage == null ? null : File(selectedImage!.path),

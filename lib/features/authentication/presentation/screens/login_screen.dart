@@ -1,16 +1,17 @@
-import 'package:amana/core/themes/app_colors.dart';
-import 'package:amana/core/themes/app_styles.dart';
-import 'package:amana/core/utils/validators.dart';
-import 'package:amana/core/widgets/custom_text_field.dart';
-import 'package:amana/features/authentication/presentation/screens/sign_up_screen.dart';
-import 'package:amana/features/authentication/presentation/widgets/login_header_section.dart';
-import 'package:amana/features/authentication/presentation/widgets/login_social_section.dart';
-import 'package:amana/features/authentication/presentation/widgets/or_divider.dart';
-import 'package:amana/features/navigation/presentation/screens/main_screen.dart';
-import 'package:amana/features/onboarding/presentation/widgets/custom_elevated_button.dart';
-import 'package:amana/features/onboarding/presentation/widgets/custom_text_button.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_svg/svg.dart';
+import "package:amana/core/themes/app_colors.dart";
+import "package:amana/core/themes/app_styles.dart";
+import "package:amana/core/utils/validators.dart";
+import "package:amana/core/widgets/custom_text_field.dart";
+import "package:amana/features/authentication/presentation/screens/forgot_password_screen.dart";
+import "package:amana/features/authentication/presentation/screens/sign_up_screen.dart";
+import "package:amana/features/authentication/presentation/widgets/login_header_section.dart";
+import "package:amana/features/authentication/presentation/widgets/login_social_section.dart";
+import "package:amana/features/authentication/presentation/widgets/or_divider.dart";
+import "package:amana/features/navigation/presentation/screens/main_screen.dart";
+import "package:amana/features/onboarding/presentation/widgets/custom_elevated_button.dart";
+import "package:amana/features/onboarding/presentation/widgets/custom_text_button.dart";
+import "package:flutter/material.dart";
+import "package:flutter_svg/svg.dart";
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -20,18 +21,15 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  bool isVisiable = true;
-  bool isLoading = false;
-  bool rememberMe = false;
+  bool isVisiable = true, isLoading = false, rememberMe = false;
   final GlobalKey<FormState> myKey = GlobalKey();
-  final TextEditingController emailCtl = TextEditingController();
-  final TextEditingController passwordCtl = TextEditingController();
+  final TextEditingController emailCtl = TextEditingController(), passwordCtl = TextEditingController();
 
   @override
   void dispose() {
-    super.dispose();
     emailCtl.dispose();
     passwordCtl.dispose();
+    super.dispose();
   }
 
   @override
@@ -46,41 +44,26 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  LoginHeaderSection(
-                    logo: "assets/images/logo.png",
-                    title: "Welcome Back",
-                    subTitle: " Your next happy reunion is waiting",
-                  ),
+                  LoginHeaderSection(logo: "assets/images/logo.png", title: "Welcome Back", subTitle: "Your next happy reunion is waiting"),
                   SizedBox(height: 32),
                   CustomTextField(
                     prefixIcon: Icon(Icons.mail_outline),
                     controller: emailCtl,
-                    title: 'Email Address',
-                    hintText: 'Enter your email',
-                    validator: (email) {
-                      return Validator.validateEmail(email!);
-                    },
+                    title: "Email Address",
+                    hintText: "Enter your email",
+                    validator: (email) => Validator.validateEmail(email!),
                   ),
                   SizedBox(height: 16),
                   CustomTextField(
                     prefixIcon: Icon(Icons.lock_outline),
                     controller: passwordCtl,
-                    title: 'Password',
-                    hintText: 'Please enter your password',
+                    title: "Password",
+                    hintText: "Please enter your password",
                     obscureText: isVisiable,
-                    validator: (password) {
-                      return Validator.validatePassword(password!);
-                    },
+                    validator: (password) => Validator.validatePassword(password!),
                     suffixIcon: IconButton(
-                      onPressed: () {
-                        setState(() {
-                          isVisiable = !isVisiable;
-                        });
-                      },
-                      icon: Icon(
-                        isVisiable ? Icons.visibility_off : Icons.visibility,
-                        color: AppColors.skipClr,
-                      ),
+                      onPressed: () => setState(() => isVisiable = !isVisiable),
+                      icon: Icon(isVisiable ? Icons.visibility_off : Icons.visibility, color: AppColors.skipClr),
                     ),
                   ),
                   SizedBox(height: 12),
@@ -89,48 +72,41 @@ class _LoginScreenState extends State<LoginScreen> {
                       Checkbox(
                         value: rememberMe,
                         activeColor: AppColors.primaryClr,
-                        onChanged: (value) {
-                          setState(() {
-                            rememberMe = value!;
-                          });
-                        },
+                        onChanged: (value) => setState(() => rememberMe = value!),
                       ),
-                      Text(
-                        'Remember Me',
-                        style: AppStyles.style16Bold
-                      ),
+                      Text("Remember Me", style: AppStyles.style16Bold),
                       Spacer(),
                       CustomTextButton(
-                        text: 'Forgot Password?',
+                        text: "Forgot Password?",
                         textClr: AppColors.primaryClr,
-                        onPressed: () {},
+                        onPressed: () => showModalBottomSheet(
+                          context: context,
+                          isScrollControlled: true,
+                          backgroundColor: Colors.transparent,
+                          builder: (context) => ForgotPasswordScreen(),
+                        ),
                       ),
                     ],
                   ),
                   SizedBox(height: 12),
                   isLoading
-                      ? const Center(child: CircularProgressIndicator())
+                      ? Center(child: CircularProgressIndicator())
                       : CustomElevatedButton(
-                          text: 'Login',
+                          text: "Login",
                           onPressed: () async {
-                            if (myKey.currentState!.validate()) {
-                              setState(() => isLoading = true);
-                              try {
-                                Navigator.push(context, MaterialPageRoute(builder: (context) => MainScreen()));
-                              } catch (e) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Login failed. Please try again.',
-                                    ),
-                                  ),
-                                );
-                              } finally {
-                                setState(() => isLoading = false);
-                              }
+                            if (!myKey.currentState!.validate()) return;
+                            setState(() => isLoading = true);
+                            try {
+                              Navigator.push(context, MaterialPageRoute(builder: (context) => MainScreen()));
+                            } catch (e) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text("Login failed. Please try again.")),
+                              );
+                            } finally {
+                              setState(() => isLoading = false);
                             }
                           },
-                      ),
+                        ),
                   SizedBox(height: 15),
                   OrDivider(),
                   SizedBox(height: 15),
@@ -140,33 +116,16 @@ class _LoginScreenState extends State<LoginScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       SvgPicture.asset("assets/icons/trust_shield.svg"),
-                      Text(
-                        "  Your details stay in safe hands ",
-                        style: AppStyles.style14SemiBold.copyWith(
-                          color: AppColors.skipClr,
-                        ),
-                      ),
+                      Text("  Your details stay in safe hands ", style: AppStyles.style14SemiBold.copyWith(color: AppColors.skipClr)),
                     ],
                   ),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(
-                        "New to Amana? ",
-                        style: AppStyles.style16SemiBold.copyWith(
-                          color: AppColors.skipClr,
-                        ),
-                      ),
+                      Text("New to Amana? ", style: AppStyles.style16SemiBold.copyWith(color: AppColors.skipClr)),
                       CustomTextButton(
-                        text: 'Create an account',
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => SignUpScreen(),
-                            ),
-                          );
-                        },
+                        text: "Create an account",
+                        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (context) => SignUpScreen())),
                         textClr: AppColors.primaryClr,
                       ),
                     ],
