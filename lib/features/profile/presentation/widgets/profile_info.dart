@@ -1,5 +1,6 @@
 import 'package:amana/core/themes/app_colors.dart';
 import 'package:amana/core/themes/app_styles.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 class ProfileInfo extends StatelessWidget {
@@ -7,6 +8,7 @@ class ProfileInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final user = FirebaseAuth.instance.currentUser;
     return Column(
       children: [
         CircleAvatar(
@@ -15,10 +17,10 @@ class ProfileInfo extends StatelessWidget {
           backgroundImage: AssetImage('assets/images/personal-profile.png'),
         ),
         SizedBox(height: 20),
-        Text('Mohamed', style: AppStyles.style24Bold),
+        Text(user?.displayName ?? "User", style: AppStyles.style24Bold),
         SizedBox(height: 8),
         Text(
-          'mohamedahmed@gmail.com',
+          user?.email ?? "No email",
           style: TextStyle(color: AppColors.textSecondaryClr, fontSize: 16),
         ),
       ],

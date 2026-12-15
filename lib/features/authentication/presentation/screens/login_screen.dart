@@ -1,7 +1,10 @@
+import "dart:developer";
+
 import "package:amana/core/themes/app_colors.dart";
 import "package:amana/core/themes/app_styles.dart";
 import "package:amana/core/utils/validators.dart";
 import "package:amana/core/widgets/custom_text_field.dart";
+import "package:amana/features/authentication/data/services/firestore_service.dart";
 import "package:amana/features/authentication/presentation/screens/forgot_password_screen.dart";
 import "package:amana/features/authentication/presentation/screens/sign_up_screen.dart";
 import "package:amana/features/authentication/presentation/widgets/login_header_section.dart";
@@ -101,15 +104,25 @@ class _LoginScreenState extends State<LoginScreen> {
                             setState(() => isLoading = true);
                             try {
                               await authService.login(emailCtl.text.trim(), passwordCtl.text.trim());
-                              if (!FirebaseAuth.instance.currentUser!.emailVerified) {
-                                  await FirebaseAuth.instance.signOut();
-                                  if (!mounted) return;
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text("Please verify your email before logging in.")),
-                                  );
-                                  return;
-                                }
+                              final user = FirebaseAuth.instance.currentUser!;
+                              if (!user.emailVerified) {
+                                await user.sendEmailVerification();
+                                await FirestoreService().saveUserIfNotExists(user);
+                                await authService.logout();
+                                if (!mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text("Verification email sent. Please check your inbox.")),
+                                );
+                                return;
+                              }
+                              await FirestoreService().saveUserIfNotExists(user);
+                              log("User UID: ${user.uid}");
+                              log("Firestore save completed");
                               if (!mounted) return;
+                              Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(builder: (context) => MainScreen()),
+                              );
                               Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => MainScreen()));
                             } on FirebaseAuthException catch (e) {
                               if (!mounted) return;
@@ -119,7 +132,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             } catch (e) {
                               if (!mounted) return;
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text("Something went wrong")),
+                                SnackBar(content: Text(e.toString())),
                               );
                             } finally {
                               if (mounted) setState(() => isLoading = false);
