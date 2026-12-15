@@ -11,8 +11,10 @@ import 'package:amana/features/authentication/presentation/widgets/custom_passwo
 import 'package:amana/features/authentication/presentation/widgets/login_social_section.dart' show LoginSocialSection;
 import 'package:amana/features/authentication/presentation/widgets/or_divider.dart';
 import 'package:amana/features/authentication/presentation/widgets/sign_up_header.dart';
+import 'package:amana/features/authentication/data/services/firebase_auth_service.dart';
 import 'package:amana/features/onboarding/presentation/widgets/custom_elevated_button.dart';
 import 'package:amana/features/onboarding/presentation/widgets/custom_text_button.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 class SignUpScreen extends StatefulWidget {
@@ -23,6 +25,7 @@ class SignUpScreen extends StatefulWidget {
 }
 
 class _SignUpScreenState extends State<SignUpScreen> {
+  final FirebaseAuthService authService = FirebaseAuthService();
   final GlobalKey<FormState> myKey = GlobalKey();
   final TextEditingController firstNameCtl = TextEditingController();
   final TextEditingController lastNameCtl = TextEditingController();
@@ -209,17 +212,27 @@ class _SignUpScreenState extends State<SignUpScreen> {
             setState(() => isLoading = true);
 
             try {
-              
+            await authService.register(emailCtl.text.trim(), passwordCtl.text.trim());
+            await authService.sendEmailVerification();
 
-            } catch (e) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Register failed. Please try again.'),
-                ),
-              );
-            } finally {
-              setState(() => isLoading = false);
-            }
+            if (!mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text("Verification email sent Please check your inbox")),
+            );
+            Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => LoginScreen()));
+          } on FirebaseAuthException catch (e) {
+            if (!mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(e.message ?? "Registration failed")),
+            );
+          } catch (e) {
+            if (!mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text("Something went wrong")),
+            );
+          } finally {
+            if (mounted) setState(() => isLoading = false);
+          }
           }
         },
       ),

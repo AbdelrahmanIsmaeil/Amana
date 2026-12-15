@@ -7,9 +7,11 @@ import "package:amana/features/authentication/presentation/screens/sign_up_scree
 import "package:amana/features/authentication/presentation/widgets/login_header_section.dart";
 import "package:amana/features/authentication/presentation/widgets/login_social_section.dart";
 import "package:amana/features/authentication/presentation/widgets/or_divider.dart";
+import "package:amana/features/authentication/data/services/firebase_auth_service.dart";
 import "package:amana/features/navigation/presentation/screens/main_screen.dart";
 import "package:amana/features/onboarding/presentation/widgets/custom_elevated_button.dart";
 import "package:amana/features/onboarding/presentation/widgets/custom_text_button.dart";
+import "package:firebase_auth/firebase_auth.dart";
 import "package:flutter/material.dart";
 import "package:flutter_svg/svg.dart";
 
@@ -21,6 +23,7 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  final FirebaseAuthService authService = FirebaseAuthService();
   bool isVisiable = true, isLoading = false, rememberMe = false;
   final GlobalKey<FormState> myKey = GlobalKey();
   final TextEditingController emailCtl = TextEditingController(), passwordCtl = TextEditingController();
@@ -94,16 +97,32 @@ class _LoginScreenState extends State<LoginScreen> {
                       : CustomElevatedButton(
                           text: "Login",
                           onPressed: () async {
-                            if (!myKey.currentState!.validate()) return;
+                          if (!myKey.currentState!.validate()) return;
                             setState(() => isLoading = true);
                             try {
-                              Navigator.push(context, MaterialPageRoute(builder: (context) => MainScreen()));
-                            } catch (e) {
+                              await authService.login(emailCtl.text.trim(), passwordCtl.text.trim());
+                              if (!FirebaseAuth.instance.currentUser!.emailVerified) {
+                                  await FirebaseAuth.instance.signOut();
+                                  if (!mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text("Please verify your email before logging in.")),
+                                  );
+                                  return;
+                                }
+                              if (!mounted) return;
+                              Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => MainScreen()));
+                            } on FirebaseAuthException catch (e) {
+                              if (!mounted) return;
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text("Login failed. Please try again.")),
+                                SnackBar(content: Text(e.message ?? "Login failed")),
+                              );
+                            } catch (e) {
+                              if (!mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text("Something went wrong")),
                               );
                             } finally {
-                              setState(() => isLoading = false);
+                              if (mounted) setState(() => isLoading = false);
                             }
                           },
                         ),

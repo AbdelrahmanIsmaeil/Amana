@@ -3,6 +3,7 @@ import "package:amana/core/themes/app_styles.dart";
 import "package:amana/core/utils/validators.dart";
 import "package:amana/core/widgets/custom_text_field.dart";
 import "package:amana/features/onboarding/presentation/widgets/custom_elevated_button.dart";
+import "package:firebase_auth/firebase_auth.dart";
 import "package:flutter/material.dart";
 
 class ForgotPasswordScreen extends StatefulWidget {
@@ -24,22 +25,28 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     super.dispose();
   }
 
-  // Future<void> sendResetLink() async {
-  //   if (!myKey.currentState!.validate()) return;
-  //   setState(() => isLoading = true);
+    Future<void> sendResetLink() async {
+      if (!myKey.currentState!.validate()) return;
+      setState(() => isLoading = true);
 
-  //   try {
-  //     await FirebaseAuth.instance.sendPasswordResetEmail(email: emailCtl.text.trim());
-  //     setState(() { isSent = true; isLoading = false; });
-  //   } on FirebaseAuthException catch (e) {
-  //     setState(() => isLoading = false);
-  //     ScaffoldMessenger.of(context).showSnackBar(
-  //       SnackBar(content: Text(e.code == "invalid-email" ? "Invalid email address" : "Something went wrong. Please try again.")),
-  //     );
-  //   } catch (e) {
-  //     setState(() => isLoading = false);
-  //   }
-  // }
+      try {
+        await FirebaseAuth.instance.sendPasswordResetEmail(email: emailCtl.text.trim());
+        if (!mounted) return;
+        setState(() { isSent = true; isLoading = false; });
+      } on FirebaseAuthException catch (e) {
+        if (!mounted) return;
+        setState(() => isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message ?? "Something went wrong")),
+        );
+      } catch (e) {
+        if (!mounted) return;
+        setState(() => isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Please try again")),
+        );
+      }
+    }
 
   @override
   Widget build(BuildContext context) {
@@ -109,7 +116,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       SizedBox(height: 36),
                       isLoading
                           ? Center(child: CircularProgressIndicator())
-                          : CustomElevatedButton(text: "Send reset link", onPressed: (){}),
+                          : CustomElevatedButton(text: "Send reset link", onPressed: sendResetLink),
                       SizedBox(height: 24),
                       Center(
                         child: Text("Check your inbox and spam folder", style: AppStyles.style14Regular.copyWith(color: AppColors.skipClr)),

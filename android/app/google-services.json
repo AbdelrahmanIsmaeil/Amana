@@ -1,0 +1,67 @@
+{
+  "project_info": {
+    "project_number": "940472577372",
+    "project_id": "first-flutter-with-fireb-33da4",
+    "storage_bucket": "first-flutter-with-fireb-33da4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:940472577372:android:02c0576cb8a6513bb4a599",
+        "android_client_info": {
+          "package_name": "com.example.amana"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAI-lZSp8PtqkFnZOxd6xPaFugSIacq9r4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:940472577372:android:e5d026a233628cbfb4a599",
+        "android_client_info": {
+          "package_name": "com.example.assignment_6"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAI-lZSp8PtqkFnZOxd6xPaFugSIacq9r4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:940472577372:android:3bb4f11bf10cf421b4a599",
+        "android_client_info": {
+          "package_name": "com.example.new_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAI-lZSp8PtqkFnZOxd6xPaFugSIacq9r4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
