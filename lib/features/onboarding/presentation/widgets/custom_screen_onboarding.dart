@@ -31,7 +31,7 @@ final subTitles = [
   "A small act of kindness can bring\n something precious back home",
   "Verify the details, connect safely,\n and turn a little trust into a happy ending",
 ];
-  final double cardHeight = 360;
+  final double cardHeight = 380;
 
 @override
 Widget build(BuildContext context) {

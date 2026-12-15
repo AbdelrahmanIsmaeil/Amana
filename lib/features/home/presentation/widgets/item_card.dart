@@ -4,7 +4,8 @@ import 'package:amana/features/home/presentation/screens/item_details_screen.dar
 import 'package:flutter/material.dart';
 
 class ItemCard extends StatelessWidget {
-  const ItemCard({super.key});
+  const ItemCard({super.key, required this.items});
+  final List<Map<String, dynamic>> items;
 
   @override
   Widget build(BuildContext context) {
@@ -24,11 +25,11 @@ class ItemCard extends StatelessWidget {
         shrinkWrap: true,
         physics: NeverScrollableScrollPhysics(),
         separatorBuilder: (context, index) => SizedBox(height: 8,),
-        itemCount: 10,
+        itemCount: items.length,
         itemBuilder: ((context, index) {
           return GestureDetector(
             onTap: () {
-              Navigator.push(context, MaterialPageRoute(builder: (context) => ItemDetailsScreen()));
+              Navigator.push(context, MaterialPageRoute(builder: (context) => ItemDetailsScreen(item: items[index],)));
             },
             child: Card(
             color: AppColors.whiteClr,
@@ -43,7 +44,13 @@ class ItemCard extends StatelessWidget {
                   Container(
                     width: 100,
                     height: 100,
-                    child: Image(image: AssetImage("assets/images/Leather-wallet-photograph.png")),
+                    child: Image.network(
+                      items[index]["imageUrl"] ?? "",
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Image.asset("assets/images/Leather-wallet-photograph.png");
+                      },
+                    ),
                   ),
                   SizedBox(width: 14,),
                   Column(
@@ -56,12 +63,12 @@ class ItemCard extends StatelessWidget {
                       ),
                       width: 61,
                       height: 24,
-                      child: Center(child: Text("Found", style: AppStyles.style11Bold.copyWith(color: AppColors.whiteClr),)),
+                      child: Center(child: Text( items[index]["type"] == "found" ? "Found" : "Lost", style: AppStyles.style11Bold.copyWith(color: AppColors.whiteClr),)),
                       ),
                       SizedBox(height: 4,),
-                      Text("Leather wallet", style: AppStyles.style16Bold,),
-                      Text("Library", style: AppStyles.style12Medium.copyWith(color: AppColors.skipClr)),
-                      Text("2h ago", style: AppStyles.style12Medium.copyWith(color: AppColors.skipClr)),
+                      Text(items[index]["title"] ?? "No title", style: AppStyles.style16Bold,),
+                      Text(items[index]["location"] ?? "No location", style: AppStyles.style12Medium.copyWith(color: AppColors.skipClr)),
+                      Text( items[index]["createdAt"]?.toDate().toString() ?? "Unknown date", style: AppStyles.style12Medium.copyWith(color: AppColors.skipClr)),
                     ],
                   ),
                 ],

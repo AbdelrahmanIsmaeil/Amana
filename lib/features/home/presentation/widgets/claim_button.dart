@@ -3,7 +3,8 @@ import "package:amana/core/themes/app_styles.dart";
 import "package:flutter/material.dart";
 
 class ClaimButton extends StatefulWidget {
-  const ClaimButton({super.key});
+  const ClaimButton({super.key, required this.item});
+    final Map<String, dynamic> item;
 
   @override
   State<ClaimButton> createState() => _ClaimButtonState();

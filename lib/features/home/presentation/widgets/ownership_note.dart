@@ -4,7 +4,8 @@ import 'package:amana/core/themes/app_styles.dart';
 import 'package:flutter/material.dart';
 
 class OwnershipNote extends StatelessWidget {
-  const OwnershipNote({super.key});
+  const OwnershipNote({super.key, required this.item});
+    final Map<String, dynamic> item;
 
   @override
   Widget build(BuildContext context) {

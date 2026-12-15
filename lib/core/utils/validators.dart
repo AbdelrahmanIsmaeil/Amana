@@ -54,21 +54,6 @@ class Validator {
     return null;
   }
 
-  static String? validatePhoneNumber(String phoneNumber) {
-    if (phoneNumber.isEmpty) {
-      return AppStrings.phoneRequired;
-    }
-    if (!RegExp(r'^01[0125]').hasMatch(phoneNumber)) {
-      return AppStrings.phoneInvalidStart;
-    }
-    if (phoneNumber.length != 11) {
-      return AppStrings.phoneInvalidLength;
-    }
-    if (!RegExp(r'^\d{11}$').hasMatch(phoneNumber)) {
-      return AppStrings.phoneInvalidFormat;
-    }
-    return null;
-  }
 
   static String? validateUserName(String userName) {
     final regex = RegExp(r'^[a-zA-Z][a-zA-Z0-9_ ]{2,}$');

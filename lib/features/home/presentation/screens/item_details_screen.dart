@@ -12,7 +12,8 @@ import 'package:flutter/material.dart';
 
 
 class ItemDetailsScreen extends StatelessWidget {
-  const ItemDetailsScreen({super.key});
+  const ItemDetailsScreen({super.key, required this.item});
+  final Map<String, dynamic> item;
 
   @override
   Widget build(BuildContext context) {
@@ -55,19 +56,19 @@ class ItemDetailsScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ItemImage(),
+                ItemImage(item: item),
                 SizedBox(height: 24),
-                ItemStatusSection(),
+                ItemStatusSection(item: item),
                 SizedBox(height: 28),
-                ItemDescription(),
+                ItemDescription(item: item),
                 SizedBox(height: 24),
-                ItemLocationInfo(),
+                ItemLocationInfo(item: item),
                 SizedBox(height: 24),
-                ItemMapSection(),
+                ItemMapSection(item: item),
                 SizedBox(height: 20),
-                OwnershipNote(),
+                OwnershipNote(item: item),
                 SizedBox(height: 20),
-                ClaimButton(),
+                ClaimButton(item: item),
               ],
             ),
           ),

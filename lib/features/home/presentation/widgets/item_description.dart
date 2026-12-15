@@ -4,7 +4,8 @@ import 'package:amana/core/themes/app_styles.dart';
 import 'package:flutter/material.dart';
 
 class ItemDescription extends StatelessWidget {
-  const ItemDescription({super.key});
+  const ItemDescription({super.key, required this.item});
+    final Map<String, dynamic> item;
 
   @override
   Widget build(BuildContext context) {
