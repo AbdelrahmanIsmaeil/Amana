@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:amana/core/themes/app_colors.dart';
 import 'package:amana/core/themes/app_styles.dart';
+import 'package:amana/features/authentication/data/services/firestore_service.dart';
 import 'package:amana/features/reporting/presentation/widgets/lost_found_toggle.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -19,7 +20,14 @@ class ReportItem extends StatefulWidget {
 }
 
 class _ReportItemState extends State<ReportItem> {
+  bool isLoading = false;
   DateTime? selectedDate;
+  final titleController = TextEditingController();
+  final categoryController = TextEditingController();
+  final descriptionController = TextEditingController();
+  final locationController = TextEditingController();
+
+String selectedType = "lost";
   Future<void> pickDate() async {
     final date = await showDatePicker(context: context, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2030),);
     if (date != null) {
@@ -38,6 +46,69 @@ class _ReportItemState extends State<ReportItem> {
     } catch (e) {
       log('camera error: $e');
     }
+  }
+
+  Future<void> submitReport() async {
+    log("Title: ${titleController.text}");
+    log("Category: ${categoryController.text}");
+    log("Description: ${descriptionController.text}");
+    log("Location: ${locationController.text}");
+    log("Date: $selectedDate");
+    if (titleController.text.trim().isEmpty ||
+        categoryController.text.trim().isEmpty ||
+        descriptionController.text.trim().isEmpty ||
+        locationController.text.trim().isEmpty ||
+        selectedDate == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Please fill all fields")),
+      );
+      return;
+    }
+
+    setState(() => isLoading = true);
+
+    try {
+      final service = FirestoreService();
+      String imageUrl = "";
+
+      if (selectedImage != null) {
+        imageUrl = await service.uploadItemImage(File(selectedImage!.path));
+      }
+
+      await service.createItem(
+        title: titleController.text.trim(),
+        type: selectedType,
+        category: categoryController.text.trim(),
+        description: descriptionController.text.trim(),
+        imageUrl: imageUrl,
+        location: locationController.text.trim(),
+        date: selectedDate!,
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Report submitted successfully")),
+      );
+
+      Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Failed to submit report: $e")),
+      );
+    } finally {
+      if (mounted) setState(() => isLoading = false);
+    }
+  }
+
+    @override
+  void dispose() {
+    titleController.dispose();
+    categoryController.dispose();
+    descriptionController.dispose();
+    locationController.dispose();
+    super.dispose();
   }
   
   @override
@@ -69,7 +140,7 @@ class _ReportItemState extends State<ReportItem> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SizedBox(height: 20),
-                  LostFoundToggle(),
+                  LostFoundToggle(first: 'I Lost Something', second: 'I Found Something', onChanged: (value) => selectedType = value,),
                   SizedBox(height: 20),
                   ReportImagePicker(
                     selectedImage: selectedImage == null ? null : File(selectedImage!.path),
@@ -78,11 +149,11 @@ class _ReportItemState extends State<ReportItem> {
                   SizedBox(height: 28),
                   Text("Item title", style: AppStyles.style12Medium,),
                   SizedBox(height: 8),
-                  ReportTextField(hintText: "Navy canvas backpack"),
+                  ReportTextField(hintText: "Navy canvas backpack", controller: titleController,),
                   SizedBox(height: 12),
                   Text("Category", style: AppStyles.style12Medium,),
                   SizedBox(height: 8),
-                  ReportTextField(hintText: "Bags & accessories"),
+                  ReportTextField(hintText: "Bags & accessories", controller: categoryController,),
                   SizedBox(height: 12),
                   Text("Description", style: AppStyles.style12Medium,),
                   SizedBox(height: 8),
@@ -90,6 +161,7 @@ class _ReportItemState extends State<ReportItem> {
                     hintText: "Describe your item...",
                     maxLines: 4,
                     maxLength: 500,
+                    controller: descriptionController,
                   ),
                   SizedBox(height: 12),
                   Row(
@@ -100,7 +172,7 @@ class _ReportItemState extends State<ReportItem> {
                           children: [
                             Text("Last seen", style: AppStyles.style12Medium,),
                             SizedBox(height: 8),
-                            ReportTextField(hintText: "Library"),
+                            ReportTextField(hintText: "Library", controller: locationController,),
                           ],
                         ),
                       ),
@@ -123,7 +195,7 @@ class _ReportItemState extends State<ReportItem> {
               ),
               Padding(
               padding: EdgeInsets.fromLTRB(24, 8, 24, 8),
-              child: ReportSubmitButton(),
+              child: ReportSubmitButton( isLoading: isLoading, onPressed: submitReport,),
             ),
           ],
         ),

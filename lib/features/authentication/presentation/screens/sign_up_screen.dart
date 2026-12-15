@@ -6,13 +6,16 @@ import 'package:amana/core/themes/app_colors.dart';
 import 'package:amana/core/themes/app_styles.dart';
 import 'package:amana/core/utils/validators.dart';
 import 'package:amana/core/widgets/custom_text_field.dart';
+import 'package:amana/features/authentication/data/services/firestore_service.dart';
 import 'package:amana/features/authentication/presentation/screens/login_screen.dart';
 import 'package:amana/features/authentication/presentation/widgets/custom_password_field.dart';
 import 'package:amana/features/authentication/presentation/widgets/login_social_section.dart' show LoginSocialSection;
 import 'package:amana/features/authentication/presentation/widgets/or_divider.dart';
 import 'package:amana/features/authentication/presentation/widgets/sign_up_header.dart';
+import 'package:amana/features/authentication/data/services/firebase_auth_service.dart';
 import 'package:amana/features/onboarding/presentation/widgets/custom_elevated_button.dart';
 import 'package:amana/features/onboarding/presentation/widgets/custom_text_button.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 class SignUpScreen extends StatefulWidget {
@@ -23,6 +26,7 @@ class SignUpScreen extends StatefulWidget {
 }
 
 class _SignUpScreenState extends State<SignUpScreen> {
+  final FirebaseAuthService authService = FirebaseAuthService();
   final GlobalKey<FormState> myKey = GlobalKey();
   final TextEditingController firstNameCtl = TextEditingController();
   final TextEditingController lastNameCtl = TextEditingController();
@@ -201,29 +205,49 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   ),
                   SizedBox(height: 8),
                   isLoading
-    ? const Center(child: CircularProgressIndicator())
-    : CustomElevatedButton(
-        text: 'Create Account',
-        onPressed: () async {
-          if (myKey.currentState!.validate()) {
-            setState(() => isLoading = true);
+                ? const Center(child: CircularProgressIndicator())
+                : CustomElevatedButton(
+                    text: 'Create Account',
+                    onPressed: () async {
+                      if (myKey.currentState!.validate()) {
+                        setState(() => isLoading = true);
 
-            try {
-              
+                        try {
+                        await authService.register(emailCtl.text.trim(), passwordCtl.text.trim());
+                        await authService.sendEmailVerification();
+                        await FirestoreService().createUser(
+                          uid: FirebaseAuth.instance.currentUser!.uid,
+                          firstName: firstNameCtl.text.trim(),
+                          lastName: lastNameCtl.text.trim(),
+                          email: emailCtl.text.trim(),
+                        );
+                        await FirebaseAuth.instance.currentUser!.updateDisplayName(
+                          "${firstNameCtl.text.trim()} ${lastNameCtl.text.trim()}",
+                        );
+                        await FirebaseAuth.instance.currentUser!.reload();
 
-            } catch (e) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Register failed. Please try again.'),
-                ),
-              );
-            } finally {
-              setState(() => isLoading = false);
-            }
-          }
-        },
-      ),
-      SizedBox(height: 8),
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text("Verification email sent Please check your inbox")),
+                        );
+                        Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => LoginScreen()));
+                      } on FirebaseAuthException catch (e) {
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(e.message ?? "Registration failed")),
+                        );
+                      } catch (e) {
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text("Something went wrong")),
+                        );
+                      } finally {
+                        if (mounted) setState(() => isLoading = false);
+                      }
+                      }
+                    },
+                  ),
+                  SizedBox(height: 8),
                   OrDivider(),
                   SizedBox(height: 10),
                   LoginSocialSection(),

@@ -3,12 +3,21 @@ import 'dart:developer';
 import 'package:amana/core/themes/app_colors.dart';
 import 'package:amana/core/themes/app_styles.dart';
 import 'package:amana/core/widgets/search_text_field.dart';
+import 'package:amana/features/lost/presentation/widgets/empty_lost_items.dart';
+import 'package:amana/features/lost/presentation/widgets/no_internet.dart';
+import 'package:amana/features/lost/presentation/widgets/no_search_results.dart';
 import 'package:amana/features/reporting/presentation/screens/report_item.dart';
 import 'package:flutter/material.dart';
 
-class LostItemScreen extends StatelessWidget {
+class LostItemScreen extends StatefulWidget {
   const LostItemScreen({super.key});
 
+  @override
+  State<LostItemScreen> createState() => _LostItemScreenState();
+}
+
+class _LostItemScreenState extends State<LostItemScreen> {
+  LostItemsState currentState = LostItemsState.noInternet;
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -42,15 +51,36 @@ class LostItemScreen extends StatelessWidget {
                 Text("Help a little hope find its owner", style: AppStyles.style12Medium.copyWith(color: AppColors.skipClr),),
                 SizedBox(height: 24,),
                 SearchTextField(hintText: "Search lost items",),
-                SizedBox(height: 30,),
-                Row(
+                if (currentState == LostItemsState.items)
+                Column(
                   children: [
-                    Text("24 items - El tur", style: AppStyles.style12Medium.copyWith(color: AppColors.skipClr)),
-                    Spacer(),
-                    Text("Newest first", style: AppStyles.style14Bold.copyWith(color: AppColors.primaryClr)),
+                    SizedBox(height: 30),
+                    Row(
+                      children: [
+                        Text("24 items - El tur", style: AppStyles.style12Medium.copyWith(color: AppColors.skipClr)),
+                        Spacer(),
+                        Text("Newest first", style: AppStyles.style14Bold.copyWith(color: AppColors.primaryClr)),
+                      ],
+                    ),
+                    SizedBox(height: 18),
                   ],
                 ),
-                SizedBox(height: 18,),
+                if (currentState == LostItemsState.empty)
+                  EmptyLostItems(
+                    onReport: () => Navigator.push(context, MaterialPageRoute(builder: (context) => ReportItem())),
+                    imagePath: "assets/icons/no_lost_items.svg",
+                  )
+                else if (currentState == LostItemsState.noResults)
+                  NoSearchResults(
+                    onClear: () {},
+                    imagePath: "assets/icons/no_items_found.svg",
+                  )
+                else if (currentState == LostItemsState.noInternet)
+                  NoInternet(
+                    onRetry: () {},
+                    imagePath: "assets/icons/no_internet_connection.svg",
+                  )
+                else if (currentState == LostItemsState.items)
                 ListView.separated(
                 shrinkWrap: true,
                 physics: NeverScrollableScrollPhysics(),
@@ -64,7 +94,7 @@ class LostItemScreen extends StatelessWidget {
                   side: BorderSide(color: AppColors.primaryClr, width: 1.0),
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.all(8.0),
+                    padding: EdgeInsets.all(8.0),
                     child: Row(
                       children: [
                         Container(
@@ -133,3 +163,5 @@ class LostItemScreen extends StatelessWidget {
     );
   }
 }
+
+enum LostItemsState { items, empty, noResults, noInternet }

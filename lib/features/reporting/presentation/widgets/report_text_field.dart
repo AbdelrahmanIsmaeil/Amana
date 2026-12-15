@@ -8,15 +8,18 @@ class ReportTextField extends StatelessWidget {
     required this.hintText,
     this.maxLines = 1,
     this.maxLength,
+    this.controller,
   });
 
   final String hintText;
   final int maxLines;
   final int? maxLength;
+  final TextEditingController? controller;
 
   @override
   Widget build(BuildContext context) {
     return TextField(
+      controller: controller,
       maxLines: maxLines,
       maxLength: maxLength,
       decoration: InputDecoration(

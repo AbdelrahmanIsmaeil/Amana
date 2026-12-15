@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_advanced_segment/flutter_advanced_segment.dart';
 
 class LostFoundToggle extends StatefulWidget {
-  const LostFoundToggle({super.key, this.onChanged});
+  const LostFoundToggle({super.key, this.onChanged, required this.first, required this.second});
 
   final void Function(String)? onChanged;
+  final String first;
+  final String second;
 
   @override
   State<LostFoundToggle> createState() => _LostFoundToggleState();
@@ -31,8 +33,8 @@ class _LostFoundToggleState extends State<LostFoundToggle> {
     return AdvancedSegment(
       controller: controller,
       segments: {
-        'lost': 'I lost something',
-        'found': 'I found something',
+        'lost': widget.first,
+        'found': widget.second,
       },
       sliderOffset: 0,
       itemPadding: EdgeInsets.symmetric(horizontal: 24, vertical: 16),
