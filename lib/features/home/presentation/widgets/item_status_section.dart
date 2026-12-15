@@ -3,7 +3,8 @@ import 'package:amana/core/themes/app_styles.dart';
 import 'package:flutter/material.dart';
 
 class ItemStatusSection extends StatelessWidget {
-  const ItemStatusSection({super.key});
+  const ItemStatusSection({super.key, required this.item});
+    final Map<String, dynamic> item;
 
   @override
   Widget build(BuildContext context) {

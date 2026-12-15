@@ -73,16 +73,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Checkbox(
-                        value: rememberMe,
-                        activeColor: AppColors.primaryClr,
-                        onChanged: (value) => setState(() => rememberMe = value!),
-                      ),
-                      Text("Remember Me", style: AppStyles.style16Bold),
-                      Spacer(),
-                      CustomTextButton(
+                  CustomTextButton(
                         text: "Forgot Password?",
                         textClr: AppColors.primaryClr,
                         onPressed: () => showModalBottomSheet(
@@ -92,8 +83,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           builder: (context) => ForgotPasswordScreen(),
                         ),
                       ),
-                    ],
-                  ),
                   SizedBox(height: 12),
                   isLoading
                       ? Center(child: CircularProgressIndicator())

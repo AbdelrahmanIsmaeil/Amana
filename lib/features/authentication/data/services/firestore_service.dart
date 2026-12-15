@@ -1,3 +1,5 @@
+import "dart:developer";
+
 import "package:cloud_firestore/cloud_firestore.dart";
 import "package:firebase_auth/firebase_auth.dart";
 import "dart:io";
@@ -64,7 +66,70 @@ Future<String> uploadItemImage(File image) async {
   final uid = FirebaseAuth.instance.currentUser!.uid;
   final ref = storage.ref().child("items/$uid/${DateTime.now().millisecondsSinceEpoch}.jpg");
 
-  await ref.putFile(image);
-  return await ref.getDownloadURL();
+  log("Storage Bucket: ${storage.bucket}");
+  log("Upload Path: ${ref.fullPath}");
+  final result = await ref.putFile(image);
+  log("Upload completed: ${result.state}");
+  final url = await ref.getDownloadURL();
+  log("Image URL: $url");
+  return url;
+}
+
+Future<List<Map<String, dynamic>>> getItems(String type) async {
+  QuerySnapshot snapshot = await firestore
+      .collection("items")
+      .where("type", isEqualTo: type)
+      .get();
+
+  return snapshot.docs.map((doc) {
+    return {
+      "id": doc.id,
+      ...doc.data() as Map<String, dynamic>,
+    };
+  }).toList();
+}
+
+Future<List<Map<String, dynamic>>> getMyItems() async {
+  final uid = FirebaseAuth.instance.currentUser!.uid;
+
+  QuerySnapshot snapshot = await firestore
+      .collection("items")
+      .where("ownerId", isEqualTo: uid)
+      .get();
+
+  return snapshot.docs.map((doc) {
+    return {
+      "id": doc.id,
+      ...doc.data() as Map<String, dynamic>,
+    };
+  }).toList();
+}
+
+Future<List<Map<String, dynamic>>> getMyClaims() async {
+  final uid = FirebaseAuth.instance.currentUser!.uid;
+
+  QuerySnapshot snapshot = await firestore
+      .collection("claims")
+      .where("userId", isEqualTo: uid)
+      .get();
+
+  List<Map<String, dynamic>> result = [];
+
+  for (var doc in snapshot.docs) {
+    final claim = doc.data() as Map<String, dynamic>;
+    final itemDoc = await firestore
+        .collection("items")
+        .doc(claim["itemId"])
+        .get();
+
+    result.add({
+      "id": doc.id,
+      ...claim,
+      "title": itemDoc.data()?["title"] ?? "Unknown item",
+      "imageUrl": itemDoc.data()?["imageUrl"] ?? "",
+    });
+  }
+
+  return result;
 }
 }

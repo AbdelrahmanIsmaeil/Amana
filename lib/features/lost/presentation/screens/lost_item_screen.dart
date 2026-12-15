@@ -3,9 +3,9 @@ import 'dart:developer';
 import 'package:amana/core/themes/app_colors.dart';
 import 'package:amana/core/themes/app_styles.dart';
 import 'package:amana/core/widgets/search_text_field.dart';
+import 'package:amana/features/authentication/data/services/firestore_service.dart';
 import 'package:amana/features/lost/presentation/widgets/empty_lost_items.dart';
 import 'package:amana/features/lost/presentation/widgets/no_internet.dart';
-import 'package:amana/features/lost/presentation/widgets/no_search_results.dart';
 import 'package:amana/features/reporting/presentation/screens/report_item.dart';
 import 'package:flutter/material.dart';
 
@@ -17,7 +17,40 @@ class LostItemScreen extends StatefulWidget {
 }
 
 class _LostItemScreenState extends State<LostItemScreen> {
-  LostItemsState currentState = LostItemsState.noInternet;
+  List<Map<String, dynamic>> items = [];
+  bool isLoading = true;
+  String? errorMessage;
+  LostItemsState currentState = LostItemsState.items;
+  Future<void> loadItems() async {
+    log("Loading lost items...");
+    try {
+      List<Map<String, dynamic>> data =
+          await FirestoreService().getItems("lost");
+      log("Items loaded: ${data.length}");
+      log("Returned types: ${data.map((item) => item["type"]).toList()}");
+      log("Returned items: ${data.map((item) => item["title"]).toList()}");
+      if (!mounted) return;
+      setState(() {
+        items = data;
+        currentState = items.isEmpty
+            ? LostItemsState.empty
+            : LostItemsState.items;
+        isLoading = false;
+      });
+    } catch (e) {
+      log("Error loading lost items: $e");
+      if (!mounted) return;
+      setState(() {
+        currentState = LostItemsState.noInternet;
+        isLoading = false;
+      });
+    }
+  }
+  @override
+  void initState() {
+    super.initState();
+    loadItems();
+  }
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -40,6 +73,7 @@ class _LostItemScreenState extends State<LostItemScreen> {
       ),
       body: SafeArea(
       child: Stack(
+        fit: StackFit.expand,
         children: [
           SingleChildScrollView(
             child: Padding(
@@ -51,41 +85,38 @@ class _LostItemScreenState extends State<LostItemScreen> {
                 Text("Help a little hope find its owner", style: AppStyles.style12Medium.copyWith(color: AppColors.skipClr),),
                 SizedBox(height: 24,),
                 SearchTextField(hintText: "Search lost items",),
-                if (currentState == LostItemsState.items)
+                if (isLoading)
+                  Center(child: CircularProgressIndicator())
+                else if (currentState == LostItemsState.noInternet)
+                  NoInternet(
+                    onRetry: loadItems,
+                    imagePath: "assets/icons/no_internet_connection.svg",
+                  )
+                else if (currentState == LostItemsState.empty)
+                  EmptyLostItems(
+                    onReport: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => ReportItem()),
+                    ),
+                    imagePath: "assets/icons/no_lost_items.svg",
+                  )
+                else if (currentState == LostItemsState.items)
                 Column(
                   children: [
                     SizedBox(height: 30),
                     Row(
                       children: [
-                        Text("24 items - El tur", style: AppStyles.style12Medium.copyWith(color: AppColors.skipClr)),
+                        Text("${items.length} items", style: AppStyles.style12Medium.copyWith(color: AppColors.skipClr)),
                         Spacer(),
                         Text("Newest first", style: AppStyles.style14Bold.copyWith(color: AppColors.primaryClr)),
                       ],
                     ),
                     SizedBox(height: 18),
-                  ],
-                ),
-                if (currentState == LostItemsState.empty)
-                  EmptyLostItems(
-                    onReport: () => Navigator.push(context, MaterialPageRoute(builder: (context) => ReportItem())),
-                    imagePath: "assets/icons/no_lost_items.svg",
-                  )
-                else if (currentState == LostItemsState.noResults)
-                  NoSearchResults(
-                    onClear: () {},
-                    imagePath: "assets/icons/no_items_found.svg",
-                  )
-                else if (currentState == LostItemsState.noInternet)
-                  NoInternet(
-                    onRetry: () {},
-                    imagePath: "assets/icons/no_internet_connection.svg",
-                  )
-                else if (currentState == LostItemsState.items)
                 ListView.separated(
                 shrinkWrap: true,
                 physics: NeverScrollableScrollPhysics(),
                 separatorBuilder: (context, index) => SizedBox(height: 8,),
-                itemCount: 10,
+                itemCount: items.length,
                 itemBuilder: ((context, index) {
                   return Card(
                   color: AppColors.whiteClr,
@@ -97,29 +128,44 @@ class _LostItemScreenState extends State<LostItemScreen> {
                     padding: EdgeInsets.all(8.0),
                     child: Row(
                       children: [
-                        Container(
-                          width: 100,
-                          height: 100,
-                          child: Image(image: AssetImage("assets/images/Leather-wallet-photograph.png")),
+                        SizedBox(
+                          width: 90,
+                          height: 90,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(24),
+                            child: Image.network(
+                              items[index]["imageUrl"] ?? "",
+                              fit: BoxFit.fill,
+                              width: double.infinity,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Image.asset(
+                                  "assets/images/leather-wallet-hero.png",
+                                  fit: BoxFit.cover,
+                                );
+                              },
+                            ),
+                          ),
                         ),
                         SizedBox(width: 14,),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                            decoration: BoxDecoration(
-                              color: AppColors.infoClr,
-                              borderRadius: BorderRadius.circular(24),
-                            ),
-                            width: 61,
-                            height: 24,
-                            child: Center(child: Text("Lost", style: AppStyles.style11Bold,)),
-                            ),
-                            SizedBox(height: 4,),
-                            Text("Leather wallet", style: AppStyles.style16Bold,),
-                            Text("Library", style: AppStyles.style12Medium.copyWith(color: AppColors.skipClr)),
-                            Text("2h ago", style: AppStyles.style12Medium.copyWith(color: AppColors.skipClr)),
-                          ],
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                              decoration: BoxDecoration(
+                                color: AppColors.infoClr,
+                                borderRadius: BorderRadius.circular(24),
+                              ),
+                              width: 61,
+                              height: 24,
+                              child: Center(child: Text("Lost", style: AppStyles.style11Bold,)),
+                              ),
+                              SizedBox(height: 4,),
+                              Text(items[index]["title"] ?? "No title", style: AppStyles.style16Bold, overflow: TextOverflow.ellipsis, maxLines: 1,),
+                              Text(items[index]["location"] ?? "Unknown location", style: AppStyles.style12Medium.copyWith(color: AppColors.skipClr), overflow: TextOverflow.ellipsis, maxLines: 1,),
+                              Text(items[index]["date"]?.toString() ?? "No date", style: AppStyles.style12Medium.copyWith(color: AppColors.skipClr), overflow: TextOverflow.ellipsis, maxLines: 1,),
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -127,40 +173,45 @@ class _LostItemScreenState extends State<LostItemScreen> {
                   );
                 }), 
                 ),
+                
               ],
           ),
+          ],
         ),
       ),
-      Positioned(
-        bottom: 115,
-        right: 24,
-        child: ElevatedButton.icon(
-        onPressed: () {
-          log("add pressed");
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => ReportItem()),
-          );
-        },
-        icon: Icon(Icons.add, size: 30, color: AppColors.whiteClr),
-        label: Text(
-          "Report lost",
-          style: AppStyles.style16ExtraBold.copyWith(color: AppColors.whiteClr),
-        ),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primaryClr,
-          padding: EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          elevation: 6,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-              ),
-            ),
           ),
-        ),
-      ],
+          Positioned(
+  bottom: 115,
+  right: 24,
+  child: ElevatedButton.icon(
+    onPressed: () {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => ReportItem()),
+      );
+    },
+    icon: Icon(Icons.add, size: 30, color: AppColors.whiteClr),
+    label: Text(
+      "Report lost",
+      style: AppStyles.style16ExtraBold.copyWith(
+        color: AppColors.whiteClr,
       ),
+    ),
+    style: ElevatedButton.styleFrom(
+      backgroundColor: AppColors.primaryClr,
+      padding: EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      elevation: 6,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
       ),
-    );
+    ),
+  ),
+),
+  ],
+),
+      
+      ),
+      );
   }
 }
 

@@ -4,13 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 
 class CategoriesSection extends StatefulWidget {
-  const CategoriesSection({super.key});
+  const CategoriesSection({super.key, required this.onCategorySelected});
+  final Function(String) onCategorySelected;
 
   @override
   State<CategoriesSection> createState() => _CategoriesSectionState();
 }
 
 class _CategoriesSectionState extends State<CategoriesSection> {
+  int selectedIndex = 0;
   final List<Map<String, String>> categories = [
     {
       'icon': 'assets/icons/all.svg',
@@ -69,7 +71,10 @@ class _CategoriesSectionState extends State<CategoriesSection> {
             itemBuilder: (context, index) {
               return GestureDetector(
                 onTap: () {
-                  print(categories[index]["name"]);
+                  setState(() {
+                    selectedIndex = index;
+                  });
+                  widget.onCategorySelected(categories[index]["name"]!);
                 },
                 child: Column(
                   children: [
@@ -77,7 +82,9 @@ class _CategoriesSectionState extends State<CategoriesSection> {
                       width: 72,
                       height: 72,
                       decoration: BoxDecoration(
-                        color: AppColors.whiteClr,
+                        color: selectedIndex == index
+                              ? AppColors.primaryClr
+                              : AppColors.whiteClr,
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Center(
@@ -85,12 +92,19 @@ class _CategoriesSectionState extends State<CategoriesSection> {
                           width: 30,
                           height: 30,
                           categories[index]["icon"]!,
+                          colorFilter: ColorFilter.mode(
+                            selectedIndex == index ? Colors.white : AppColors.primaryClr,
+                            BlendMode.srcIn,
+                          ),
                           fit: BoxFit.contain,
                         ),
                       ),
                     ),
                     SizedBox(height: 8),
-                    Text(categories[index]["name"]!),
+                    Text(categories[index]["name"]!, style: TextStyle(
+                        color: selectedIndex == index
+                            ? AppColors.primaryClr
+                            : AppColors.textSecondaryClr,)),
                   ],
                 ),
               );
