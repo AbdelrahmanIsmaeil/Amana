@@ -8,6 +8,10 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>Amana</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Amana uses the camera to take photos of lost and found items.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Amana uses your photo library to add images to lost and found reports.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

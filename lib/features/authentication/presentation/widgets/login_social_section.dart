@@ -2,7 +2,14 @@ import 'package:amana/features/authentication/presentation/widgets/custom_social
 import 'package:flutter/material.dart';
 
 class LoginSocialSection extends StatelessWidget {
-  const LoginSocialSection({super.key});
+  const LoginSocialSection({
+    super.key,
+    required this.onGooglePressed,
+    required this.onFacebookPressed,
+  });
+
+  final VoidCallback? onGooglePressed;
+  final VoidCallback? onFacebookPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -13,12 +20,14 @@ class LoginSocialSection extends StatelessWidget {
           child: CustomSocialButton(
             text: 'Google',
             iconPath: 'assets/images/250px-Google_Favicon_2025.svg.png',
+            onPressed: onGooglePressed,
           ),
         ),
         Expanded(
           child: CustomSocialButton(
             text: 'Facebook',
             iconPath: 'assets/images/250px-2023_Facebook_icon.svg.png',
+            onPressed: onFacebookPressed,
           ),
         ),
       ],

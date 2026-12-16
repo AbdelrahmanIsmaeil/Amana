@@ -5,9 +5,16 @@ import 'package:flutter/material.dart';
 class CustomSocialButton
     extends
         StatelessWidget {
-  const CustomSocialButton({super.key, required this.text, required this.iconPath});
+  const CustomSocialButton({
+    super.key,
+    required this.text,
+    required this.iconPath,
+    this.onPressed,
+  });
+
   final String text;
   final String iconPath;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(
@@ -24,7 +31,7 @@ class CustomSocialButton
           ),
         ),
       ),
-      onPressed: () {},
+      onPressed: onPressed,
       icon: SizedBox(
         width: 25,
         height: 25,

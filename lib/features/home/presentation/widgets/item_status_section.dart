@@ -4,49 +4,75 @@ import 'package:flutter/material.dart';
 
 class ItemStatusSection extends StatelessWidget {
   const ItemStatusSection({super.key, required this.item});
-    final Map<String, dynamic> item;
+  final Map<String, dynamic> item;
 
   @override
   Widget build(BuildContext context) {
+    final title = item["title"]?.toString().trim();
+    final type = item["type"]?.toString().toLowerCase();
+    final category = item["category"]?.toString().trim();
+    final status = item["status"]?.toString().trim();
+    final id = item["id"]?.toString().trim();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text("Brown leather wallet", style: AppStyles.style24Bold),
+        Text(
+          title?.isNotEmpty == true ? title! : "Untitled item",
+          style: AppStyles.style24Bold,
+        ),
         SizedBox(height: 10),
-        Row(
+        Wrap(
+          spacing: 12,
+          runSpacing: 8,
           children: [
             Container(
               padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: AppColors.primaryClr,
+                color: type == "lost"
+                    ? AppColors.infoClr
+                    : AppColors.primaryClr,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: Text('Found', style: TextStyle(color: AppColors.whiteClr)),
+              child: Text(
+                type == "lost" ? "Lost" : "Found",
+                style: TextStyle(color: AppColors.whiteClr),
+              ),
             ),
-            SizedBox(width: 12),
+            if (category?.isNotEmpty == true)
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceClr,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  category!,
+                  style: TextStyle(color: AppColors.primaryClr),
+                ),
+              ),
             Container(
               padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
                 color: AppColors.surfaceClr,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: Row(
-                children: [
-                  Icon(Icons.circle, size: 7, color: AppColors.primaryClr),
-                  SizedBox(width: 6),
-                  Text('Open', style: TextStyle(color: AppColors.primaryClr)),
-                ],
-              ),
-            ),
-            Spacer(),
-            Text(
-              'Report #AM-2048',
-              style: AppStyles.style12Medium.copyWith(
-                color: AppColors.textSecondaryClr,
+              child: Text(
+                status?.isNotEmpty == true ? status! : "Open",
+                style: TextStyle(color: AppColors.primaryClr),
               ),
             ),
           ],
         ),
+        if (id?.isNotEmpty == true) ...[
+          SizedBox(height: 8),
+          Text(
+            "Report #$id",
+            style: AppStyles.style12Medium.copyWith(
+              color: AppColors.textSecondaryClr,
+            ),
+          ),
+        ],
       ],
     );
   }

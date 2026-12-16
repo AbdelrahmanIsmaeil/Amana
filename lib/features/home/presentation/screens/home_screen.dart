@@ -2,18 +2,24 @@ import 'dart:developer';
 
 import 'package:amana/core/themes/app_colors.dart';
 import 'package:amana/core/themes/app_styles.dart';
+import 'package:amana/core/utils/item_filters.dart';
 import 'package:amana/core/widgets/search_text_field.dart';
 import 'package:amana/features/authentication/data/services/firestore_service.dart';
 import 'package:amana/features/home/presentation/widgets/categories_section.dart';
 import 'package:amana/features/home/presentation/widgets/circle_button.dart';
 import 'package:amana/features/home/presentation/widgets/item_card.dart';
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key,required this.onLostTap,required this.onFoundTap});
+  const HomeScreen({
+    super.key,
+    required this.onLostTap,
+    required this.onFoundTap,
+  });
 
-  final onLostTap;
-  final onFoundTap;
+  final VoidCallback onLostTap;
+  final VoidCallback onFoundTap;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -21,10 +27,17 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   String selectedCategory = "All";
+  String searchQuery = "";
+  final TextEditingController searchController = TextEditingController();
   List<Map<String, dynamic>> items = [];
   bool isLoading = true;
+  String? loadError;
 
   Future<void> loadItems() async {
+    setState(() {
+      isLoading = true;
+      loadError = null;
+    });
     try {
       final lostItems = await FirestoreService().getItems("lost");
       final foundItems = await FirestoreService().getItems("found");
@@ -46,8 +59,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
       setState(() {
         isLoading = false;
+        loadError = "Could not load items. Please try again.";
       });
     }
+  }
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
   }
 
   @override
@@ -55,17 +75,23 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     loadItems();
   }
+
   List<Map<String, dynamic>> get filteredItems {
-  if (selectedCategory == "All") {
-    return items;
+    return items
+        .where(
+          (item) =>
+              itemMatchesCategory(item, selectedCategory) &&
+              itemMatchesSearch(item, searchQuery),
+        )
+        .toList();
   }
 
-  return items.where((item) {
-    return item["category"] == selectedCategory;
-  }).toList();
-}
   @override
   Widget build(BuildContext context) {
+    final displayName = FirebaseAuth.instance.currentUser?.displayName?.trim();
+    final firstName = displayName?.isNotEmpty == true
+        ? displayName!.split(RegExp(r"\s+")).first
+        : "there";
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -73,28 +99,46 @@ class _HomeScreenState extends State<HomeScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Column(
               children: [
-                SizedBox(height: 16,),
+                SizedBox(height: 16),
                 Row(
                   children: [
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text("Good morning, Ahmed", style: AppStyles.style24Bold),
-                          Text("A little kindness goes a long way", style: AppStyles.style12Medium.copyWith(color: AppColors.textSecondaryClr)),
+                          Text(
+                            "Good morning, $firstName",
+                            style: AppStyles.style24Bold,
+                          ),
+                          Text(
+                            "A little kindness goes a long way",
+                            style: AppStyles.style12Medium.copyWith(
+                              color: AppColors.textSecondaryClr,
+                            ),
+                          ),
                         ],
                       ),
                     ),
                     CircleAvatar(
                       radius: 32,
                       backgroundColor: AppColors.scaffoldClr,
-                      backgroundImage: AssetImage("assets/images/personal-profile.png"),
-                    )
+                      backgroundImage: AssetImage(
+                        "assets/images/personal-profile.png",
+                      ),
+                    ),
                   ],
                 ),
-                SizedBox(height: 28,),
-                SearchTextField(hintText: "What are you looking for?",),
-                SizedBox(height: 18,),
+                SizedBox(height: 28),
+                SearchTextField(
+                  hintText: "What are you looking for?",
+                  controller: searchController,
+                  onChanged: (value) => setState(() => searchQuery = value),
+                  filterOptions: itemCategories,
+                  selectedFilter: selectedCategory,
+                  onFilterChanged: (value) =>
+                      setState(() => selectedCategory = value),
+                ),
+                SizedBox(height: 18),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -120,19 +164,66 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
                 SizedBox(height: 23),
-                Text("Every item has a way home",
-                  style: AppStyles.style12Medium.copyWith(color: AppColors.skipClr)
+                Text(
+                  "Every item has a way home",
+                  style: AppStyles.style12Medium.copyWith(
+                    color: AppColors.skipClr,
+                  ),
                 ),
                 SizedBox(height: 8),
-                CategoriesSection(onCategorySelected: (category) {
+                CategoriesSection(
+                  selectedCategory: selectedCategory,
+                  onCategorySelected: (category) {
                     setState(() {
                       selectedCategory = category;
                     });
-                  },),
-                isLoading
-                ? CircularProgressIndicator(color: AppColors.primaryClr)
-                : ItemCard(items: filteredItems),
-                SizedBox(height: 90,)
+                  },
+                ),
+                if (isLoading)
+                  CircularProgressIndicator(color: AppColors.primaryClr)
+                else if (loadError != null)
+                  Column(
+                    children: [
+                      Text(loadError!, textAlign: TextAlign.center),
+                      TextButton(
+                        onPressed: loadItems,
+                        child: Text("Try again"),
+                      ),
+                    ],
+                  )
+                else if (filteredItems.isEmpty)
+                  Column(
+                    children: [
+                      Text(
+                        "No items match your search.",
+                        style: AppStyles.style14Medium.copyWith(
+                          color: AppColors.skipClr,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          searchController.clear();
+                          setState(() {
+                            searchQuery = "";
+                            selectedCategory = "All";
+                          });
+                        },
+                        child: Text("Clear search and filters"),
+                      ),
+                    ],
+                  )
+                else
+                  ItemCard(
+                    items: filteredItems,
+                    onSeeAllTap: () {
+                      searchController.clear();
+                      setState(() {
+                        searchQuery = "";
+                        selectedCategory = "All";
+                      });
+                    },
+                  ),
+                SizedBox(height: 90),
               ],
             ),
           ),

@@ -1,4 +1,3 @@
-
 import 'package:amana/core/themes/app_colors.dart';
 import 'package:amana/core/themes/app_styles.dart';
 import 'package:flutter/material.dart';
@@ -15,6 +14,9 @@ class ReportDateField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dateText = selectedDate == null
+        ? "Select date"
+        : "${selectedDate!.day} ${_monthName(selectedDate!.month)} ${selectedDate!.year}";
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -24,13 +26,8 @@ class ReportDateField extends StatelessWidget {
           readOnly: true,
           onTap: onTap,
           decoration: InputDecoration(
-            hintText: selectedDate == null
-                ? "Select date"
-                : "${selectedDate!.day} ${selectedDate!.month} ${selectedDate!.year}",
-            suffixIcon: Icon(
-              Icons.calendar_month,
-              color: AppColors.primaryClr,
-            ),
+            hintText: dateText,
+            suffixIcon: Icon(Icons.calendar_month, color: AppColors.primaryClr),
             filled: true,
             fillColor: Colors.white,
             enabledBorder: OutlineInputBorder(
@@ -45,5 +42,23 @@ class ReportDateField extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  String _monthName(int month) {
+    const months = [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec",
+    ];
+    return months[month - 1];
   }
 }
