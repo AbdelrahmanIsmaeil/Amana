@@ -3,9 +3,16 @@ import 'package:amana/core/themes/app_styles.dart';
 import 'package:flutter/material.dart';
 
 class ReportSubmitButton extends StatelessWidget {
-  const ReportSubmitButton({super.key, this.onPressed, required this.isLoading});
+  const ReportSubmitButton({
+    super.key,
+    this.onPressed,
+    required this.isLoading,
+    this.label = "Submit report",
+  });
+
   final void Function()? onPressed;
   final bool isLoading;
+  final String label;
   @override
   Widget build(BuildContext context) {
     return SizedBox(
@@ -22,7 +29,7 @@ class ReportSubmitButton extends StatelessWidget {
         child: isLoading
             ? CircularProgressIndicator(color: AppColors.whiteClr)
             : Text(
-                "Submit report",
+                label,
                 style: AppStyles.style16SemiBold.copyWith(
                   color: AppColors.whiteClr,
                 ),

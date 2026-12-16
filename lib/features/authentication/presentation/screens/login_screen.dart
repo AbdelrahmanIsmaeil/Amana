@@ -38,6 +38,39 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  Future<void> signInWithGoogle() async {
+    setState(() => isLoading = true);
+    try {
+      final credential = await authService.signInWithGoogle();
+      final user = credential.user;
+      if (user == null) {
+        throw FirebaseAuthException(
+          code: "google-sign-in-failed",
+          message: "Google sign-in did not return a user.",
+        );
+      }
+
+      await FirestoreService().saveUserIfNotExists(user);
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => MainScreen()),
+      );
+    } on FirebaseAuthException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message ?? "Google sign-in failed.")),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString())),
+      );
+    } finally {
+      if (mounted) setState(() => isLoading = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -73,16 +106,19 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   SizedBox(height: 12),
-                  CustomTextButton(
-                        text: "Forgot Password?",
-                        textClr: AppColors.primaryClr,
-                        onPressed: () => showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          backgroundColor: Colors.transparent,
-                          builder: (context) => ForgotPasswordScreen(),
-                        ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: CustomTextButton(
+                      text: "Forgot Password?",
+                      textClr: AppColors.primaryClr,
+                      onPressed: () => showModalBottomSheet(
+                        context: context,
+                        isScrollControlled: true,
+                        backgroundColor: Colors.transparent,
+                        builder: (context) => ForgotPasswordScreen(),
                       ),
+                    ),
+                  ),
                   SizedBox(height: 12),
                   isLoading
                       ? Center(child: CircularProgressIndicator())
@@ -112,7 +148,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                 context,
                                 MaterialPageRoute(builder: (context) => MainScreen()),
                               );
-                              Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => MainScreen()));
                             } on FirebaseAuthException catch (e) {
                               if (!mounted) return;
                               ScaffoldMessenger.of(context).showSnackBar(
@@ -131,7 +166,18 @@ class _LoginScreenState extends State<LoginScreen> {
                   SizedBox(height: 15),
                   OrDivider(),
                   SizedBox(height: 15),
-                  LoginSocialSection(),
+                  LoginSocialSection(
+                    onGooglePressed: isLoading ? null : signInWithGoogle,
+                    onFacebookPressed: isLoading
+                        ? null
+                        : () => ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                "Facebook sign-in is not configured yet.",
+                              ),
+                            ),
+                          ),
+                  ),
                   SizedBox(height: 70),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,

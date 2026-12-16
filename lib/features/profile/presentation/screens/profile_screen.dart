@@ -5,10 +5,21 @@ import 'package:amana/features/profile/presentation/widgets/profile_menu.dart';
 import 'package:amana/features/profile/presentation/widgets/profile_stats.dart';
 import 'package:flutter/material.dart';
 
-class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key, this.onReportsTap});
-  final void Function()? onReportsTap;
+class ProfileScreen extends StatefulWidget {
+  const ProfileScreen({
+    super.key,
+    this.onReportsTap,
+    this.onClaimsTap,
+  });
 
+  final void Function()? onReportsTap;
+  final void Function()? onClaimsTap;
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -25,7 +36,10 @@ class ProfileScreen extends StatelessWidget {
                 SizedBox(height: 25),
                 ProfileStats(),
                 SizedBox(height: 10),
-                ProfileMenu(onReportsTap: onReportsTap),
+                ProfileMenu(
+                  onReportsTap: widget.onReportsTap,
+                  onClaimsTap: widget.onClaimsTap,
+                ),
                 SizedBox(height: 30),
                 LogoutButton(),
               ],

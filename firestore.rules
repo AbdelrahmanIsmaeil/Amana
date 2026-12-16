@@ -1,0 +1,108 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function ownsItem(itemId) {
+      let itemPath = /databases/$(database)/documents/items/$(itemId);
+      return signedIn()
+          && exists(itemPath)
+          && get(itemPath).data.ownerId == request.auth.uid;
+    }
+
+    match /users/{userId} {
+      allow read, create, update: if signedIn()
+          && request.auth.uid == userId;
+    }
+
+    match /items/{itemId} {
+      allow read: if true;
+
+      allow create: if signedIn()
+          && request.resource.data.ownerId == request.auth.uid
+          && request.resource.data.title is string
+          && request.resource.data.type in ['lost', 'found']
+          && request.resource.data.status == 'active'
+          && request.resource.data.createdAt == request.time;
+
+      allow update: if signedIn()
+          && resource.data.ownerId == request.auth.uid
+          && request.resource.data.ownerId == resource.data.ownerId;
+
+      allow delete: if signedIn()
+          && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /claims/{claimId} {
+      allow get, list: if signedIn()
+          && (resource.data.userId == request.auth.uid
+              || ownsItem(resource.data.itemId));
+
+      allow create: if signedIn()
+          && request.resource.data.keys().hasAll([
+            'itemId',
+            'userId',
+            'claimantName',
+            'details',
+            'status',
+            'createdAt'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'itemId',
+            'userId',
+            'claimantName',
+            'details',
+            'status',
+            'createdAt'
+          ])
+          && request.resource.data.userId == request.auth.uid
+          && request.resource.data.itemId is string
+          && request.resource.data.claimantName is string
+          && request.resource.data.details is string
+          && request.resource.data.details.size() > 0
+          && request.resource.data.details.size() <= 500
+          && request.resource.data.status == 'pending'
+          && request.resource.data.createdAt == request.time
+          && exists(/databases/$(database)/documents/items/$(request.resource.data.itemId))
+          && get(/databases/$(database)/documents/items/$(request.resource.data.itemId)).data.ownerId
+              != request.auth.uid
+          && (!('status' in get(/databases/$(database)/documents/items/$(request.resource.data.itemId)).data)
+              || get(/databases/$(database)/documents/items/$(request.resource.data.itemId)).data.status == 'active');
+
+      allow update: if signedIn()
+          && (
+            (
+              resource.data.userId == request.auth.uid
+              && resource.data.status == 'pending'
+              && request.resource.data.status == 'cancelled'
+              && request.resource.data.updatedAt == request.time
+              && request.resource.data.diff(resource.data).affectedKeys()
+                  .hasOnly(['status', 'updatedAt'])
+            )
+            || (
+              ownsItem(resource.data.itemId)
+              && resource.data.status == 'pending'
+              && request.resource.data.status in ['approved', 'rejected']
+              && request.resource.data.reviewedAt == request.time
+              && request.resource.data.diff(resource.data).affectedKeys()
+                  .hasOnly(['status', 'reviewedAt'])
+            )
+            || (
+              ownsItem(resource.data.itemId)
+              && resource.data.status == 'approved'
+              && request.resource.data.status == 'returned'
+              && request.resource.data.returnedAt == request.time
+              && request.resource.data.diff(resource.data).affectedKeys()
+                  .hasOnly(['status', 'returnedAt'])
+            )
+          );
+
+      allow delete: if signedIn()
+          && (resource.data.userId == request.auth.uid
+              || ownsItem(resource.data.itemId));
+    }
+  }
+}

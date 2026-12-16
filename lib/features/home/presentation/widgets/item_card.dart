@@ -4,8 +4,10 @@ import 'package:amana/features/home/presentation/screens/item_details_screen.dar
 import 'package:flutter/material.dart';
 
 class ItemCard extends StatelessWidget {
-  const ItemCard({super.key, required this.items});
+  const ItemCard({super.key, required this.items, this.onSeeAllTap});
+
   final List<Map<String, dynamic>> items;
+  final VoidCallback? onSeeAllTap;
 
   @override
   Widget build(BuildContext context) {
@@ -16,7 +18,7 @@ class ItemCard extends StatelessWidget {
             Text("Recently nearby", style: AppStyles.style18ExtraBold),
             Spacer(),
             TextButton(
-              onPressed: () {},
+              onPressed: onSeeAllTap,
               child: Text("See all", style: AppStyles.style14Bold.copyWith(color: AppColors.primaryClr)),
             ),
           ],
@@ -41,7 +43,7 @@ class ItemCard extends StatelessWidget {
               padding: const EdgeInsets.all(4.0),
               child: Row(
                 children: [
-                  Container(
+                  SizedBox(
                     width: 100,
                     height: 100,
                     child: Image.network(
