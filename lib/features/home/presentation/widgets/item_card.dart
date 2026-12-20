@@ -29,6 +29,7 @@ class ItemCard extends StatelessWidget {
         separatorBuilder: (context, index) => SizedBox(height: 8,),
         itemCount: items.length,
         itemBuilder: ((context, index) {
+          final imageUrl = items[index]["imageUrl"]?.toString() ?? "";
           return GestureDetector(
             onTap: () {
               Navigator.push(context, MaterialPageRoute(builder: (context) => ItemDetailsScreen(item: items[index],)));
@@ -48,16 +49,21 @@ class ItemCard extends StatelessWidget {
                       child: SizedBox(
                         width: 80,
                         height: 80,
-                        child: Image.network(
-                          items[index]["imageUrl"] ?? "",
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) {
-                            return Image.asset(
-                              "assets/images/wallet.webp",
-                              fit: BoxFit.cover,
-                            );
-                          },
-                        ),
+                        child: imageUrl.isEmpty
+                            ? Image.asset(
+                                "assets/images/wallet.webp",
+                                fit: BoxFit.cover,
+                              )
+                            : Image.network(
+                                imageUrl,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Image.asset(
+                                    "assets/images/wallet.webp",
+                                    fit: BoxFit.cover,
+                                  );
+                                },
+                              ),
                       ),
                     ),
                   SizedBox(width: 14,),

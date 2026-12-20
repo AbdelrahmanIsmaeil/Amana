@@ -54,28 +54,38 @@ class _CategoriesSectionState extends State<CategoriesSection> {
                   style: AppStyles.style18ExtraBold,
                 ),
               ),
-              ...categories.map(
-                (category) => Material(
-                  color: AppColors.whiteClr,
-                  child: ListTile(
-                    leading: SvgPicture.asset(
-                      category["icon"]!,
-                      width: 24,
-                      height: 24,
-                      colorFilter: ColorFilter.mode(
-                        AppColors.primaryClr,
-                        BlendMode.srcIn,
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * 0.65,
+                ),
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: categories.length,
+                  itemBuilder: (context, index) {
+                    final category = categories[index];
+                    return Material(
+                      color: AppColors.whiteClr,
+                      child: ListTile(
+                        leading: SvgPicture.asset(
+                          category["icon"]!,
+                          width: 24,
+                          height: 24,
+                          colorFilter: ColorFilter.mode(
+                            AppColors.primaryClr,
+                            BlendMode.srcIn,
+                          ),
+                        ),
+                        title: Text(category["name"]!),
+                        trailing: widget.selectedCategory == category["name"]
+                            ? Icon(Icons.check, color: AppColors.primaryClr)
+                            : null,
+                        onTap: () {
+                          widget.onCategorySelected(category["name"]!);
+                          Navigator.pop(context);
+                        },
                       ),
-                    ),
-                    title: Text(category["name"]!),
-                    trailing: widget.selectedCategory == category["name"]
-                        ? Icon(Icons.check, color: AppColors.primaryClr)
-                        : null,
-                    onTap: () {
-                      widget.onCategorySelected(category["name"]!);
-                      Navigator.pop(context);
-                    },
-                  ),
+                    );
+                  },
                 ),
               ),
             ],

@@ -1,7 +1,5 @@
 
 
-import 'dart:developer';
-
 import 'package:amana/core/themes/app_colors.dart';
 import 'package:amana/core/themes/app_styles.dart';
 import 'package:amana/core/utils/validators.dart';
@@ -37,7 +35,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
   bool isVisiableConfirmPassword = true;
   bool isLoading = false;
 
-  bool isChecked = false;
   @override
   void dispose() {
     super.dispose();
@@ -154,55 +151,76 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   ),
                   SizedBox(height: 8),
 
-                  Row(
-                    children: [
-                      Checkbox(
-                        visualDensity: VisualDensity(
-                          horizontal: -4,
-                          vertical: -2,
-                        ),
-                        activeColor: AppColors.primaryClr,
-                        value: isChecked,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        onChanged: (newVal) {
-                          log(newVal.toString());
-                          isChecked = newVal!;
-                          setState(() {});
-                        },
-                      ),
-                      RichText(
-                        text: TextSpan(
+                  FormField<bool>(
+                    initialValue: false,
+                    autovalidateMode: AutovalidateMode.onUserInteraction,
+                    validator: (value) => value == true
+                        ? null
+                        : 'You must agree to the Terms of Service and Privacy Policy.',
+                    builder: (field) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
                           children: [
-                            TextSpan(
-                              text: 'I agree to the ',
-                              style: AppStyles.style14Regular.copyWith(
-                                color: AppColors.skipClr,
+                            Checkbox(
+                              visualDensity: VisualDensity(
+                                horizontal: -4,
+                                vertical: -2,
                               ),
-                            ),
-                            TextSpan(
-                              text: 'Terms of Service',
-                              style: AppStyles.style14Bold.copyWith(
-                                color: AppColors.primaryClr,
+                              activeColor: AppColors.primaryClr,
+                              value: field.value ?? false,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(4),
                               ),
+                              onChanged: field.didChange,
                             ),
-                            TextSpan(
-                              text: ' & ',
-                              style: AppStyles.style14Regular.copyWith(
-                                color: AppColors.skipClr,
-                              ),
-                            ),
-                            TextSpan(
-                              text: 'Privacy Policy',
-                              style: AppStyles.style14Bold.copyWith(
-                                color: AppColors.primaryClr,
+                            Expanded(
+                              child: RichText(
+                                text: TextSpan(
+                                  children: [
+                                    TextSpan(
+                                      text: 'I agree to the ',
+                                      style: AppStyles.style14Regular.copyWith(
+                                        color: AppColors.skipClr,
+                                      ),
+                                    ),
+                                    TextSpan(
+                                      text: 'Terms of Service',
+                                      style: AppStyles.style14Bold.copyWith(
+                                        color: AppColors.primaryClr,
+                                      ),
+                                    ),
+                                    TextSpan(
+                                      text: ' & ',
+                                      style: AppStyles.style14Regular.copyWith(
+                                        color: AppColors.skipClr,
+                                      ),
+                                    ),
+                                    TextSpan(
+                                      text: 'Privacy Policy',
+                                      style: AppStyles.style14Bold.copyWith(
+                                        color: AppColors.primaryClr,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ],
                         ),
-                      ),
-                    ],
+                        if (field.hasError)
+                          Padding(
+                            padding: EdgeInsets.only(left: 12),
+                            child: Text(
+                              field.errorText!,
+                              style: TextStyle(
+                                color: AppColors.errorClr,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                   SizedBox(height: 8),
                   isLoading

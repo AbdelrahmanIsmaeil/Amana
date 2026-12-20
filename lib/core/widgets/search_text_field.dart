@@ -25,6 +25,7 @@ class SearchTextField extends StatelessWidget {
 
     await showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => Material(
           color: AppColors.whiteClr,
@@ -41,19 +42,29 @@ class SearchTextField extends StatelessWidget {
                   style: AppStyles.style18ExtraBold,
                 ),
               ),
-              ...filterOptions.map(
-                (option) => Material(
-                  color: AppColors.whiteClr,
-                  child: ListTile(
-                    title: Text(option),
-                    trailing: selectedFilter == option
-                        ? Icon(Icons.check, color: AppColors.primaryClr)
-                        : null,
-                    onTap: () {
-                      onFilterChanged!(option);
-                      Navigator.pop(context);
-                    },
-                  ),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * 0.65,
+                ),
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: filterOptions.length,
+                  itemBuilder: (context, index) {
+                    final option = filterOptions[index];
+                    return Material(
+                      color: AppColors.whiteClr,
+                      child: ListTile(
+                        title: Text(option),
+                        trailing: selectedFilter == option
+                            ? Icon(Icons.check, color: AppColors.primaryClr)
+                            : null,
+                        onTap: () {
+                          onFilterChanged!(option);
+                          Navigator.pop(context);
+                        },
+                      ),
+                    );
+                  },
                 ),
               ),
               SizedBox(height: 8),

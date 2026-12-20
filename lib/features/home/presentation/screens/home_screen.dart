@@ -4,11 +4,9 @@ import 'package:amana/core/themes/app_colors.dart';
 import 'package:amana/core/themes/app_styles.dart';
 import 'package:amana/core/utils/item_filters.dart';
 import 'package:amana/core/widgets/search_text_field.dart';
-import 'package:amana/features/authentication/data/services/firestore_service.dart';
 import 'package:amana/features/home/presentation/widgets/categories_section.dart';
 import 'package:amana/features/home/presentation/widgets/circle_button.dart';
 import 'package:amana/features/home/presentation/widgets/item_card.dart';
-import 'package:amana/features/profile/presentation/screens/profile_screen.dart';
 import 'package:amana/features/reporting/data/services/report_service.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -17,12 +15,17 @@ class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.onLostTap,
-    required this.onFoundTap,required this.onProfileTap,
+    required this.onFoundTap,
+    required this.onProfileTap,
+    this.reportService,
+    this.userDisplayName,
   });
 
   final void Function()? onLostTap;
   final void Function()? onFoundTap;
   final void Function()? onProfileTap;
+  final ReportService? reportService;
+  final String? userDisplayName;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -37,38 +40,39 @@ class _HomeScreenState extends State<HomeScreen> {
   String? loadError;
 
   Future<void> loadItems() async {
-  setState(() {
-    isLoading = true;
-    loadError = null;
-  });
-
-  try {
-    final lostItems = await ReportService().getLostReports();
-    final foundItems = await ReportService().getFoundReports();
-
-    final data = <Map<String, dynamic>>[];
-    data.addAll(lostItems);
-    data.addAll(foundItems);
-
-    if (!mounted) return;
-
     setState(() {
-      items = data;
-      isLoading = false;
+      isLoading = true;
+      loadError = null;
     });
 
-    log("Home Items Loaded: ${items.length}");
-  } catch (e) {
-    log("Error loading home items: $e");
+    try {
+      final service = widget.reportService ?? ReportService();
+      final lostItems = await service.getLostReports();
+      final foundItems = await service.getFoundReports();
 
-    if (!mounted) return;
+      final data = <Map<String, dynamic>>[];
+      data.addAll(lostItems);
+      data.addAll(foundItems);
 
-    setState(() {
-      isLoading = false;
-      loadError = "Could not load items. Please try again.";
-    });
+      if (!mounted) return;
+
+      setState(() {
+        items = data;
+        isLoading = false;
+      });
+
+      log("Home Items Loaded: ${items.length}");
+    } catch (e) {
+      log("Error loading home items: $e");
+
+      if (!mounted) return;
+
+      setState(() {
+        isLoading = false;
+        loadError = "Could not load items. Please try again.";
+      });
+    }
   }
-}
 
   @override
   void dispose() {
@@ -94,7 +98,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final displayName = FirebaseAuth.instance.currentUser?.displayName?.trim();
+    final displayName =
+        (widget.userDisplayName ??
+                FirebaseAuth.instance.currentUser?.displayName)
+            ?.trim();
     final firstName = displayName?.isNotEmpty == true
         ? displayName!.split(RegExp(r"\s+")).first
         : "there";

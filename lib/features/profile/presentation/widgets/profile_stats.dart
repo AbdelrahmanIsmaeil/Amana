@@ -81,9 +81,9 @@ class _ProfileStatsState extends State<ProfileStats> {
           : Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-               StatValue(value: reportsCount, label: "Reports"),
-               StatValue(value: reunionsCount, label: "Reunions"),
-               StatValue(value: claimsCount, label: "Claims"),
+                StatValue(value: reportsCount, label: "Reports"),
+                StatValue(value: reunionsCount, label: "Reunions"),
+                StatValue(value: claimsCount, label: "Claims"),
               ],
             ),
     );
