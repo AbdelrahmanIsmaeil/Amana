@@ -163,36 +163,28 @@ class _ClaimButtonState extends State<ClaimButton> {
                                       );
                                       return;
                                     }
-                                    final itemId = widget.item["id"]
-                                        ?.toString();
-
-                                    if (itemId == null || itemId.isEmpty) {
-                                      ScaffoldMessenger.of(sheetContext)
-                                          .showSnackBar(
-                                            SnackBar(
-                                              content: Text(
-                                                "Unable to send a claim for this item.",
-                                              ),
-                                            ),
-                                          );
-                                      return;
-                                    }
+                                    
 
                                     setSheetState(() => isSubmitting = true);
-
                                     try {
+                                      final reportId = widget.item["id"]?.toString();
+                                      final reportOwnerId = widget.item["createdById"]?.toString();
+
+                                      if (reportId == null ||
+                                          reportId.isEmpty ||
+                                          reportOwnerId == null ||
+                                          reportOwnerId.isEmpty) {
+                                        throw Exception("Report information is missing.");
+                                      }
                                       await FirestoreService().createClaim(
-                                        itemId: itemId,
+                                        report: widget.item,
                                         details: message,
                                       );
-
                                       if (!sheetContext.mounted) return;
                                       Navigator.pop(sheetContext, true);
                                     } on FirebaseException catch (error) {
                                       if (!sheetContext.mounted) return;
-
                                       setSheetState(() => isSubmitting = false);
-
                                       ScaffoldMessenger.of(sheetContext)
                                           .showSnackBar(
                                             SnackBar(

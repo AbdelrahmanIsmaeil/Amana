@@ -18,9 +18,18 @@ const itemCategories = [
 bool itemMatchesCategory(Map<String, dynamic> item, String selectedCategory) {
   if (selectedCategory == "All") return true;
 
-  final category = item["category"]?.toString().toLowerCase().trim() ?? "";
-  final subCategory = item["subCategoryName"]?.toString().toLowerCase().trim() ?? "";
-  final filter = selectedCategory.toLowerCase().trim();
+  String normalizeCategory(String value) {
+    final normalized = value.toLowerCase().trim();
+    return normalized.endsWith("s") && !normalized.endsWith("ss")
+        ? normalized.substring(0, normalized.length - 1)
+        : normalized;
+  }
+
+  final category = normalizeCategory(item["category"]?.toString() ?? "");
+  final subCategory = normalizeCategory(
+    item["subCategoryName"]?.toString() ?? "",
+  );
+  final filter = normalizeCategory(selectedCategory);
 
   return category == filter || subCategory == filter;
 }

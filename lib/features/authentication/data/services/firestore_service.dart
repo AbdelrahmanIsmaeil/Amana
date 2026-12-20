@@ -1,10 +1,9 @@
 import "dart:developer";
-
 import "package:cloud_firestore/cloud_firestore.dart";
 import "package:firebase_auth/firebase_auth.dart";
-
 import "dart:io";
-
+import "package:amana/features/authentication/data/services/api_service.dart";
+import "package:firebase_core/firebase_core.dart";
 import "package:firebase_storage/firebase_storage.dart";
 
 class FirestoreService {
@@ -150,133 +149,7 @@ class FirestoreService {
     await itemRef.delete();
   }
 
-  Future<List<Map<String, dynamic>>> getClaimsForItem(String itemId) async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) {
-      throw FirebaseAuthException(
-        code: "not-authenticated",
-        message: "Please sign in to review claims.",
-      );
-    }
-
-    final item = await firestore.collection("items").doc(itemId).get();
-    if (item.data()?["ownerId"] != user.uid) {
-      throw FirebaseException(
-        plugin: "cloud_firestore",
-        code: "permission-denied",
-        message: "Only the report owner can review claims.",
-      );
-    }
-
-    final snapshots = await firestore
-        .collection("claims")
-        .where("itemId", isEqualTo: itemId)
-        .get();
-    final claims = <Map<String, dynamic>>[];
-    for (final snapshot in snapshots.docs) {
-      final data = snapshot.data();
-      claims.add({
-        "id": snapshot.id,
-        ...data,
-        "claimantName": data["claimantName"]?.toString() ?? "Amana member",
-      });
-    }
-    return claims;
-  }
-
-  Future<void> reviewClaim({
-    required String itemId,
-    required String claimId,
-    required String status,
-  }) async {
-    if (status != "approved" && status != "rejected") {
-      throw ArgumentError.value(
-        status,
-        "status",
-        "Expected approved or rejected",
-      );
-    }
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) {
-      throw FirebaseAuthException(
-        code: "not-authenticated",
-        message: "Please sign in to review claims.",
-      );
-    }
-
-    final itemRef = firestore.collection("items").doc(itemId);
-    final claimRef = firestore.collection("claims").doc(claimId);
-    await firestore.runTransaction((transaction) async {
-      final item = await transaction.get(itemRef);
-      final claim = await transaction.get(claimRef);
-      final claimData = claim.data();
-      if (item.data()?["ownerId"] != user.uid ||
-          !claim.exists ||
-          claimData?["itemId"] != itemId ||
-          claimData?["status"] != "pending" ||
-          (status == "approved" && item.data()?["status"] != "active")) {
-        throw FirebaseException(
-          plugin: "cloud_firestore",
-          code: "failed-precondition",
-          message: "This claim is no longer available for review.",
-        );
-      }
-
-      transaction.update(claimRef, {
-        "status": status,
-        "reviewedAt": FieldValue.serverTimestamp(),
-      });
-      if (status == "approved") {
-        transaction.update(itemRef, {
-          "status": "pending_handover",
-          "updatedAt": FieldValue.serverTimestamp(),
-        });
-      }
-    });
-  }
-
-  Future<void> markItemReturned({
-    required String itemId,
-    required String claimId,
-  }) async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) {
-      throw FirebaseAuthException(
-        code: "not-authenticated",
-        message: "Please sign in to update this report.",
-      );
-    }
-
-    final itemRef = firestore.collection("items").doc(itemId);
-    final claimRef = firestore.collection("claims").doc(claimId);
-    await firestore.runTransaction((transaction) async {
-      final item = await transaction.get(itemRef);
-      final claim = await transaction.get(claimRef);
-      final claimData = claim.data();
-      if (item.data()?["ownerId"] != user.uid ||
-          item.data()?["status"] != "pending_handover" ||
-          !claim.exists ||
-          claimData?["itemId"] != itemId ||
-          claimData?["status"] != "approved") {
-        throw FirebaseException(
-          plugin: "cloud_firestore",
-          code: "failed-precondition",
-          message: 
-          
-          "Approve the claim before marking the item returned.",
-        );
-      }
-
-      transaction.update(itemRef, {
-        "status": "returned",
-        "updatedAt": FieldValue.serverTimestamp(),
-      });
-      transaction.update(claimRef, {
-        "status": "returned",
-        "returnedAt": FieldValue.serverTimestamp(),
-      });
-    });
-  }
+  
 
   Future<String> uploadItemImage(File image) async {
     final uid = FirebaseAuth.instance.currentUser!.uid;
@@ -298,7 +171,6 @@ class FirestoreService {
         .collection("items")
         .where("type", isEqualTo: type)
         .get();
-
     return snapshot.docs
         .map((doc) {
           return {"id": doc.id, ...doc.data()};
@@ -323,81 +195,205 @@ class FirestoreService {
     }).toList();
   }
 
-  Future<List<Map<String, dynamic>>> getMyClaims() async {
-    final uid = FirebaseAuth.instance.currentUser!.uid;
+Future<List<Map<String, dynamic>>> getClaimsForItem(
+  String reportId,
+) async {
+  final wasitUserId = await ApiService.getCurrentUserId();
 
-    QuerySnapshot snapshot = await firestore
-        .collection("claims")
-        .where("userId", isEqualTo: uid)
-        .get();
-
-    List<Map<String, dynamic>> result = [];
-
-    for (var doc in snapshot.docs) {
-      final claim = doc.data() as Map<String, dynamic>;
-      final itemDoc = await firestore
-          .collection("items")
-          .doc(claim["itemId"])
-          .get();
-      final itemData = itemDoc.data();
-
-      result.add({
-        "id": doc.id,
-        ...claim,
-        "title": itemData?["title"] ?? "Unknown item",
-        "imageUrl": itemData?["imageUrl"] ?? "",
-        "itemData": itemData == null
-            ? null
-            : {"id": claim["itemId"], ...itemData},
-      });
-    }
-
-    return result;
+  if (wasitUserId == null) {
+    throw Exception("Wasit user not found.");
   }
 
-  Future<void> createClaim({
-    required String itemId,
-    required String details,
+  final snapshot = await firestore
+      .collection("claims")
+      .where("reportId", isEqualTo: reportId)
+      .get();
+
+  final claims = <Map<String, dynamic>>[];
+
+  for (final doc in snapshot.docs) {
+    final data = doc.data();
+
+    if (data["reportOwnerId"]?.toString() == wasitUserId) {
+      data["id"] = doc.id;
+      claims.add(data);
+    }
+  }
+
+  return claims;
+}
+
+  Future<void> reviewClaim({
+    required String reportId,
+    required String claimId,
+    required String status,
   }) async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) {
-      throw FirebaseAuthException(
-        code: "not-authenticated",
-        message: "Please sign in before sending a claim.",
-      );
+    final wasitUserId = await ApiService.getCurrentUserId();
+
+    if (wasitUserId == null) {
+      throw Exception("Wasit user not found.");
     }
 
-    final item = await firestore.collection("items").doc(itemId).get();
-    final itemData = item.data();
-    if (!item.exists ||
-        itemData?["ownerId"] == user.uid ||
-        (itemData?["status"] != null && itemData?["status"] != "active")) {
-      throw FirebaseException(
-        plugin: "cloud_firestore",
-        code: "failed-precondition",
-        message: "This item is no longer available to claim.",
-      );
+    if (status != "approved" && status != "rejected") {
+      throw Exception("Invalid claim status.");
     }
 
-    var claimantName = user.displayName?.trim() ?? "";
-    if (claimantName.isEmpty) {
-      final profile = await firestore.collection("users").doc(user.uid).get();
-      final profileData = profile.data();
-      claimantName = [
-        profileData?["firstName"]?.toString() ?? "",
-        profileData?["lastName"]?.toString() ?? "",
-      ].where((part) => part.trim().isNotEmpty).join(" ").trim();
-    }
+    final claimRef = firestore.collection("claims").doc(claimId);
 
-    await firestore.collection("claims").add({
-      "itemId": itemId,
-      "userId": user.uid,
-      "claimantName": claimantName.isEmpty ? "Amana member" : claimantName,
-      "details": details,
-      "status": "pending",
-      "createdAt": FieldValue.serverTimestamp(),
+    await firestore.runTransaction((transaction) async {
+      final claimDoc = await transaction.get(claimRef);
+
+      if (!claimDoc.exists) {
+        throw Exception("Claim not found.");
+      }
+
+      final data = claimDoc.data()!;
+
+      if (data["reportId"]?.toString() != reportId ||
+          data["reportOwnerId"]?.toString() != wasitUserId) {
+        throw Exception("You are not authorized to review this claim.");
+      }
+
+      if (data["status"] != "pending") {
+        throw Exception("This claim has already been reviewed.");
+      }
+
+      if (status == "approved") {
+        final approvedClaims = await firestore
+            .collection("claims")
+            .where("reportId", isEqualTo: reportId)
+            .where("status", isEqualTo: "approved")
+            .get();
+
+        if (approvedClaims.docs.isNotEmpty) {
+          throw Exception("Another claim has already been approved.");
+        }
+      }
+
+      transaction.update(claimRef, {
+        "status": status,
+        "reviewedAt": FieldValue.serverTimestamp(),
+      });
     });
+}
+Future<void> createClaim({
+  required Map<String, dynamic> report,
+  required String details,
+}) async {
+  final user = FirebaseAuth.instance.currentUser;
+
+  if (user == null) {
+    throw Exception("User is not logged in.");
   }
+
+  final wasitUserId = await ApiService.getCurrentUserId();
+
+  if (wasitUserId == null) {
+    throw Exception("Wasit user not found.");
+  }
+
+  final reportId = report["id"]?.toString();
+  final reportOwnerId =
+    (report["createdById"] ?? report["ownerId"])?.toString();
+
+  if (reportId == null ||
+      reportId.isEmpty ||
+      reportOwnerId == null ||
+      reportOwnerId.isEmpty) {
+    throw Exception("Report information is missing.");
+  }
+
+  if (reportOwnerId == wasitUserId) {
+    throw Exception("You cannot claim your own report.");
+  }
+
+  if (report["type"]?.toString().toLowerCase() != "found") {
+    throw Exception("You can only claim found items.");
+  }
+
+  final claimData = {
+  "reportId": reportId,
+  "reportOwnerId": reportOwnerId,
+  "claimantId": wasitUserId,
+  "userId": user.uid,
+  "claimantName": user.displayName ?? user.email ?? "User",
+  "title": report["title"] ?? "",
+  "imageUrl": report["imageUrl"] ?? "",
+  "details": details,
+  "status": "pending",
+  "createdAt": FieldValue.serverTimestamp(),
+};
+
+log("Claim Data: $claimData");
+log("Firebase UID: ${user.uid}");
+log("Firebase Project ID: ${Firebase.app().options.projectId}");
+try {
+  await firestore.collection("claims").add(claimData);
+  log("Claim Created Successfully");
+} catch (e) {
+  log("Create Claim Error: $e");
+  rethrow;
+}
+}
+
+Future<void> markItemReturned({
+  required String reportId,
+  required String claimId,
+}) async {
+  final wasitUserId = await ApiService.getCurrentUserId();
+
+  if (wasitUserId == null) {
+    throw Exception("Wasit user not found.");
+  }
+
+  final claimRef = firestore.collection("claims").doc(claimId);
+
+  await firestore.runTransaction((transaction) async {
+    final claimDoc = await transaction.get(claimRef);
+
+    if (!claimDoc.exists) {
+      throw Exception("Claim not found.");
+    }
+
+    final data = claimDoc.data()!;
+
+    if (data["reportId"]?.toString() != reportId ||
+        data["reportOwnerId"]?.toString() != wasitUserId) {
+      throw Exception("You are not authorized to update this claim.");
+    }
+
+    if (data["status"] != "approved") {
+      throw Exception("Approve the claim before marking it returned.");
+    }
+
+    transaction.update(claimRef, {
+      "status": "returned",
+      "returnedAt": FieldValue.serverTimestamp(),
+    });
+  });
+}
+    Future<List<Map<String, dynamic>>> getMyClaims() async {
+      final user = FirebaseAuth.instance.currentUser;
+
+      if (user == null) {
+        throw Exception("User is not logged in.");
+      }
+
+      final snapshot = await firestore
+          .collection("claims")
+          .where("userId", isEqualTo: user.uid)
+          .get();
+
+      final claims = <Map<String, dynamic>>[];
+
+      for (final doc in snapshot.docs) {
+        final data = doc.data();
+        data["id"] = doc.id;
+        claims.add(data);
+      }
+
+      return claims;
+    }
 
   Future<void> cancelClaim(String claimId) async {
     final user = FirebaseAuth.instance.currentUser;

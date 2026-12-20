@@ -224,7 +224,7 @@ class _LostItemScreenState extends State<LostItemScreen> {
                                                     error,
                                                     stackTrace,
                                                   ) => Image.asset(
-                                                    "assets/images/leather-wallet-hero.png",
+                                                    "assets/images/wallet.webp",
                                                     fit: BoxFit.cover,
                                                   ),
                                             ),
@@ -289,6 +289,7 @@ class _LostItemScreenState extends State<LostItemScreen> {
                               );
                             },
                           ),
+                          SizedBox(height: 100,)
                         ],
                       ),
                   ],

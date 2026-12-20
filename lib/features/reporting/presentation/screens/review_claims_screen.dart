@@ -14,7 +14,7 @@ class ReviewClaimsScreen extends StatefulWidget {
 }
 
 class _ReviewClaimsScreenState extends State<ReviewClaimsScreen> {
-  late final String itemId = widget.item["id"]?.toString() ?? "";
+  late final String reportId = widget.item["id"]?.toString() ?? "";
   List<Map<String, dynamic>> claims = [];
   bool isLoading = true;
   String? error;
@@ -23,7 +23,8 @@ class _ReviewClaimsScreenState extends State<ReviewClaimsScreen> {
 
   Map<String, dynamic>? get approvedClaim {
     for (final claim in claims) {
-      if (claim["status"]?.toString().toLowerCase() == "approved") {
+      final status = claim["status"]?.toString().toLowerCase();
+      if (status == "approved" || status == "returned") {
         return claim;
       }
     }
@@ -43,7 +44,7 @@ class _ReviewClaimsScreenState extends State<ReviewClaimsScreen> {
       error = null;
     });
     try {
-      final result = await FirestoreService().getClaimsForItem(itemId);
+      final result = await FirestoreService().getClaimsForItem(reportId);
       if (!mounted) return;
       setState(() {
         claims = result;
@@ -60,11 +61,11 @@ class _ReviewClaimsScreenState extends State<ReviewClaimsScreen> {
 
   Future<void> _review(Map<String, dynamic> claim, String status) async {
     final claimId = claim["id"]?.toString() ?? "";
-    if (claimId.isEmpty || itemId.isEmpty) return;
+    if (claimId.isEmpty || reportId.isEmpty) return;
     setState(() => workingClaimIds.add(claimId));
     try {
       await FirestoreService().reviewClaim(
-        itemId: itemId,
+        reportId: reportId,
         claimId: claimId,
         status: status,
       );
@@ -94,11 +95,11 @@ class _ReviewClaimsScreenState extends State<ReviewClaimsScreen> {
   Future<void> _markReturned() async {
     final claim = approvedClaim;
     final claimId = claim?["id"]?.toString() ?? "";
-    if (claim == null || claimId.isEmpty || itemId.isEmpty) return;
+    if (claim == null || claimId.isEmpty || reportId.isEmpty) return;
     setState(() => workingClaimIds.add(claimId));
     try {
       await FirestoreService().markItemReturned(
-        itemId: itemId,
+        reportId: reportId,
         claimId: claimId,
       );
       if (!mounted) return;

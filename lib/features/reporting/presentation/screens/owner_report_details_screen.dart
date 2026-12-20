@@ -1,15 +1,16 @@
+
+import "dart:developer";
+
 import "package:amana/core/themes/app_colors.dart";
 import "package:amana/core/themes/app_styles.dart";
-import "package:amana/features/authentication/data/services/firestore_service.dart";
 import "package:amana/features/reporting/data/services/report_service.dart";
 import "package:amana/features/reporting/presentation/screens/report_item.dart";
 import "package:amana/features/reporting/presentation/screens/review_claims_screen.dart";
-import "package:cloud_firestore/cloud_firestore.dart";
 import "package:dio/dio.dart";
 import "package:flutter/material.dart";
 
 class OwnerReportDetailsScreen extends StatefulWidget {
-  const OwnerReportDetailsScreen({super.key, required this.item});
+  OwnerReportDetailsScreen({super.key, required this.item});
 
   final Map<String, dynamic> item;
 
@@ -29,164 +30,169 @@ class _OwnerReportDetailsScreenState extends State<OwnerReportDetailsScreen> {
       context,
       MaterialPageRoute(builder: (_) => ReportItem(item: item)),
     );
+
     if (updated != true || !mounted) return;
 
     try {
-      final refreshed = await FirestoreService().getItemById(itemId);
+      final reports = await ReportService().getMyReports();
+
+      Map<String, dynamic>? refreshed;
+
+      for (final report in reports) {
+        if (report["id"].toString() == itemId) {
+          refreshed = report;
+          break;
+        }
+      }
+
       if (!mounted) return;
+
       if (refreshed == null) {
         Navigator.pop(context, true);
         return;
       }
-      setState(() => item = refreshed);
-    } on FirebaseException catch (error) {
+
+      setState(() => item = refreshed!);
+    } catch (error) {
+      log("Refresh Report Error: $error");
+
       if (!mounted) return;
-      await _showFeedback(
-        title: "Couldn't load report",
-        message: error.message ?? "Please try again.",
-        buttonLabel: "Done",
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Couldn't refresh report. Please try again.")),
       );
     }
   }
+  String _formatDate(dynamic value) {
+    if (value == null) return "Date not provided";
 
-  Future<bool> _confirmDelete() async {
-    return await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: Text("Delete this report?"),
-            content: Text(
-              "This will permanently remove this report. You can't undo this action.",
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
-                child: Text("Cancel"),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext, true),
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.errorClr,
-                ),
-                child: Text("Delete"),
-              ),
-            ],
-          ),
-        ) ??
-        false;
+    final date = value is DateTime
+        ? value
+        : DateTime.tryParse(value.toString());
+
+    if (date == null) return "Date not provided";
+
+    return "${date.day}/${date.month}/${date.year}";
   }
-
   Future<void> _deleteReport() async {
-    if (!await _confirmDelete() || !mounted) return;
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text("Delete this report?"),
+        content: Text(
+          "This will permanently remove this report. You can't undo this action.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text("Cancel"),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.errorClr,
+            ),
+            child: Text("Delete"),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true || !mounted) return;
+
+    if (itemId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Report ID is missing")),
+      );
+      return;
+    }
 
     setState(() => isDeleting = true);
+
+    log("Deleting Report ID: $itemId");
 
     try {
       await ReportService().deleteReport(itemId);
 
       if (!mounted) return;
 
-      await _showFeedback(
-        title: "Report deleted",
-        message: "Your report has been permanently deleted.",
-        buttonLabel: "Done",
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text("Report deleted"),
+          content: Text("Your report has been permanently deleted."),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text("Done"),
+            ),
+          ],
+        ),
       );
 
       if (!mounted) return;
 
       Navigator.pop(context, true);
     } on DioException catch (error) {
+      log("Delete Error Status: ${error.response?.statusCode}");
+      log("Delete Error Response: ${error.response?.data}");
+
       if (!mounted) return;
 
       setState(() => isDeleting = false);
 
-      await _showFeedback(
-        title: "Couldn't delete report",
-        message: error.message ?? "Please try again.",
-        buttonLabel: "Done",
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text("Couldn't delete report"),
+          content: Text(
+            error.response?.data is Map
+                ? error.response?.data["message"]?.toString() ??
+                    "Please try again."
+                : "Please try again.",
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text("Done"),
+            ),
+          ],
+        ),
       );
     } catch (error) {
+      log("Delete Error: $error");
+
       if (!mounted) return;
 
       setState(() => isDeleting = false);
 
-      await _showFeedback(
-        title: "Couldn't delete report",
-        message: "Please try again.",
-        buttonLabel: "Done",
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Something went wrong. Please try again.")),
       );
     }
-  }
-
-  Future<void> _showFeedback({
-    required String title,
-    required String message,
-    required String buttonLabel,
-  }) async {
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(buttonLabel),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildImage() {
-    final imageUrl = item["imageUrl"]?.toString() ?? "";
-    if (imageUrl.isEmpty) {
-      return Container(
-        height: 245,
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: AppColors.surfaceClr,
-          borderRadius: BorderRadius.circular(26),
-        ),
-        child: Icon(
-          Icons.image_not_supported_outlined,
-          size: 54,
-          color: AppColors.skipClr,
-        ),
-      );
-    }
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(26),
-      child: Image.network(
-        imageUrl,
-        height: 245,
-        width: double.infinity,
-        fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => Container(
-          height: 245,
-          color: AppColors.surfaceClr,
-          child: Icon(Icons.image_not_supported_outlined, size: 54),
-        ),
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     final isFound = item["type"]?.toString() == "found";
     final status = item["status"]?.toString() ?? "active";
+
     final statusLabel = switch (status) {
       "active" => "Open",
       "pending_handover" => "Pending handover",
       "returned" => "Returned",
       _ => status,
     };
+
     final statusColor = switch (status) {
       "pending_handover" => AppColors.warningClr,
       "returned" => AppColors.successClr,
       _ => AppColors.primaryClr,
     };
+
     final location = item["location"]?.toString() ?? "Location not provided";
     final description = item["description"]?.toString() ?? "No description";
+    final imageUrl = item["imageUrl"]?.toString() ?? "";
 
     return Scaffold(
       appBar: AppBar(
@@ -202,7 +208,38 @@ class _OwnerReportDetailsScreenState extends State<OwnerReportDetailsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildImage(),
+              imageUrl.isEmpty
+                  ? Container(
+                      height: 245,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceClr,
+                        borderRadius: BorderRadius.circular(26),
+                      ),
+                      child: Icon(
+                        Icons.image_not_supported_outlined,
+                        size: 54,
+                        color: AppColors.skipClr,
+                      ),
+                    )
+                  : ClipRRect(
+                      borderRadius: BorderRadius.circular(26),
+                      child: Image.network(
+                        imageUrl,
+                        height: 245,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) =>
+                            Container(
+                          height: 245,
+                          color: AppColors.surfaceClr,
+                          child: Icon(
+                            Icons.image_not_supported_outlined,
+                            size: 54,
+                          ),
+                        ),
+                      ),
+                    ),
               SizedBox(height: 22),
               Text(
                 item["title"]?.toString() ?? "Untitled item",
@@ -214,8 +251,32 @@ class _OwnerReportDetailsScreenState extends State<OwnerReportDetailsScreen> {
               Wrap(
                 spacing: 8,
                 children: [
-                  _statusChip(isFound ? "Found" : "Lost", AppColors.infoClr),
-                  _statusChip(statusLabel, statusColor),
+                  Container(
+                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: AppColors.infoClr.withValues(alpha: 0.13),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      isFound ? "Found" : "Lost",
+                      style: AppStyles.style12Medium.copyWith(
+                        color: AppColors.infoClr,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.13),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      statusLabel,
+                      style: AppStyles.style12Medium.copyWith(
+                        color: statusColor,
+                      ),
+                    ),
+                  ),
                 ],
               ),
               SizedBox(height: 20),
@@ -227,18 +288,70 @@ class _OwnerReportDetailsScreenState extends State<OwnerReportDetailsScreen> {
                 ),
               ),
               SizedBox(height: 20),
-              _detailRow(
-                Icons.category_outlined,
-                "Category",
-                item["category"]?.toString() ?? "Not specified",
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.category_outlined, size: 20, color: AppColors.primaryClr),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      "Category · ${item["category"]?.toString() ?? "Not specified"}",
+                      style: AppStyles.style14Medium.copyWith(
+                        color: AppColors.titleContainerClr,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               SizedBox(height: 12),
-              _detailRow(Icons.location_on_outlined, "Location", location),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.location_on_outlined, size: 20, color: AppColors.primaryClr),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      "Location · $location",
+                      style: AppStyles.style14Medium.copyWith(
+                        color: AppColors.titleContainerClr,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
               SizedBox(height: 12),
-              _detailRow(
-                Icons.calendar_today_outlined,
-                "Date",
-                _formatDate(item["date"]),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.calendar_today_outlined, size: 20, color: AppColors.primaryClr),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                        "Date · ${_formatDate(item["date"])}",
+                        style: AppStyles.style14Medium.copyWith(
+                          color: AppColors.titleContainerClr,
+                        ),
+                      ),
+                  ),
+                ],
+              ),Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.calendar_today_outlined,
+                    size: 20,
+                    color: AppColors.primaryClr,
+                  ),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      "Date · ${_formatDate(item["date"])}",
+                      style: AppStyles.style14Medium.copyWith(
+                        color: AppColors.titleContainerClr,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               if (isFound) ...[
                 SizedBox(height: 22),
@@ -254,13 +367,6 @@ class _OwnerReportDetailsScreenState extends State<OwnerReportDetailsScreen> {
                                 builder: (_) => ReviewClaimsScreen(item: item),
                               ),
                             );
-                            if (mounted) {
-                              final refreshed = await FirestoreService()
-                                  .getItemById(itemId);
-                              if (refreshed != null && mounted) {
-                                setState(() => item = refreshed);
-                              }
-                            }
                           },
                     child: Text("Claims to review"),
                   ),
@@ -271,7 +377,7 @@ class _OwnerReportDetailsScreenState extends State<OwnerReportDetailsScreen> {
                 width: double.infinity,
                 height: 56,
                 child: ElevatedButton(
-                  onPressed: _editReport,
+                  onPressed: isDeleting ? null : _editReport,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryClr,
                     foregroundColor: AppColors.whiteClr,
@@ -306,56 +412,5 @@ class _OwnerReportDetailsScreenState extends State<OwnerReportDetailsScreen> {
         ),
       ),
     );
-  }
-
-  Widget _statusChip(String label, Color color) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.13),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(label, style: AppStyles.style12Medium.copyWith(color: color)),
-    );
-  }
-
-  Widget _detailRow(IconData icon, String title, String value) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 20, color: AppColors.primaryClr),
-        SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            "$title · $value",
-            style: AppStyles.style14Medium.copyWith(
-              color: AppColors.titleContainerClr,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  String _formatDate(Object? date) {
-    DateTime? value;
-    if (date is DateTime) value = date;
-    if (date is Timestamp) value = date.toDate();
-    if (value == null) return "Date not provided";
-    const months = [
-      "Jan",
-      "Feb",
-      "Mar",
-      "Apr",
-      "May",
-      "Jun",
-      "Jul",
-      "Aug",
-      "Sep",
-      "Oct",
-      "Nov",
-      "Dec",
-    ];
-    return "${value.day} ${months[value.month - 1]} ${value.year}";
   }
 }
