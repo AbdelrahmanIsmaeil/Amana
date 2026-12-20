@@ -16,9 +16,7 @@ class ForgotPasswordScreen extends StatefulWidget {
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final GlobalKey<FormState> myKey = GlobalKey();
   final TextEditingController emailCtl = TextEditingController();
-
   bool isLoading = false, isSent = false;
-
   @override
   void dispose() {
     emailCtl.dispose();
@@ -28,7 +26,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     Future<void> sendResetLink() async {
       if (!myKey.currentState!.validate()) return;
       setState(() => isLoading = true);
-
       try {
         await FirebaseAuth.instance.sendPasswordResetEmail(email: emailCtl.text.trim());
         if (!mounted) return;

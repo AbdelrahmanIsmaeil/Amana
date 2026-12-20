@@ -3,6 +3,9 @@ import "dart:io";
 import "package:amana/core/themes/app_colors.dart";
 import "package:amana/core/themes/app_styles.dart";
 import "package:amana/features/authentication/data/services/firestore_service.dart";
+import "package:amana/features/reporting/data/models/category_model.dart";
+import "package:amana/features/reporting/data/services/category_service.dart";
+import "package:amana/features/reporting/data/services/report_service.dart";
 import "package:amana/features/reporting/presentation/widgets/lost_found_toggle.dart";
 import "package:amana/features/reporting/presentation/widgets/report_date_field.dart";
 import "package:amana/features/reporting/presentation/widgets/report_image_picker.dart";
@@ -32,6 +35,11 @@ class _ReportItemState extends State<ReportItem> {
   DateTime? selectedDate;
   XFile? selectedImage;
   late String selectedType;
+  List<CategoryModel> categories = [];
+  CategoryModel? selectedCategory;
+  SubCategoryModel? selectedSubCategory;
+  bool isCategoriesLoading = false;
+  String? categoriesError;
 
   bool get isEditing => widget.item != null;
 
@@ -47,7 +55,31 @@ class _ReportItemState extends State<ReportItem> {
         item?["type"]?.toString() ??
         (widget.initialType == "found" ? "found" : "lost");
     selectedDate = _dateFrom(item?["date"]);
+    loadCategories();
   }
+  Future<void> loadCategories() async {
+  setState(() => isCategoriesLoading = true);
+
+  try {
+    final result = await CategoryService().getCategories();
+
+    if (!mounted) return;
+
+    setState(() {
+      categories = result;
+      isCategoriesLoading = false;
+    });
+  } catch (e) {
+    if (!mounted) return;
+
+    setState(() {
+      categoriesError = "Could not load categories";
+      isCategoriesLoading = false;
+    });
+
+    debugPrint("Categories Error: $e");
+  }
+}
 
   DateTime? _dateFrom(Object? value) {
     if (value is Timestamp) return value.toDate();
@@ -81,21 +113,25 @@ class _ReportItemState extends State<ReportItem> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ListTile(
-                leading: Icon(
-                  Icons.camera_alt_outlined,
-                  color: AppColors.primaryClr,
+              Material(
+                child: ListTile(
+                  leading: Icon(
+                    Icons.camera_alt_outlined,
+                    color: AppColors.primaryClr,
+                  ),
+                  title: Text("Take a photo"),
+                  onTap: () => Navigator.pop(sheetContext, ImageSource.camera),
                 ),
-                title: Text("Take a photo"),
-                onTap: () => Navigator.pop(sheetContext, ImageSource.camera),
               ),
-              ListTile(
-                leading: Icon(
-                  Icons.photo_library_outlined,
-                  color: AppColors.primaryClr,
+              Material(
+                child: ListTile(
+                  leading: Icon(
+                    Icons.photo_library_outlined,
+                    color: AppColors.primaryClr,
+                  ),
+                  title: Text("Choose from gallery"),
+                  onTap: () => Navigator.pop(sheetContext, ImageSource.gallery),
                 ),
-                title: Text("Choose from gallery"),
-                onTap: () => Navigator.pop(sheetContext, ImageSource.gallery),
               ),
             ],
           ),
@@ -149,7 +185,7 @@ class _ReportItemState extends State<ReportItem> {
 
   Future<void> submitReport() async {
     if (titleController.text.trim().isEmpty ||
-        categoryController.text.trim().isEmpty ||
+        selectedSubCategory == null ||
         descriptionController.text.trim().isEmpty ||
         locationController.text.trim().isEmpty ||
         selectedDate == null) {
@@ -160,56 +196,28 @@ class _ReportItemState extends State<ReportItem> {
 
     setState(() => isLoading = true);
     try {
-      final service = FirestoreService();
-      var imageUrl = widget.item?["imageUrl"]?.toString() ?? "";
-      if (selectedImage != null) {
-        imageUrl = await service.uploadItemImage(File(selectedImage!.path));
-      }
+    await ReportService().createReport(
+      title: titleController.text.trim(),
+      description: descriptionController.text.trim(),
+      type: selectedType == "found" ? "FoundItem" : "LostItem",
+      subCategoryId: selectedSubCategory!.id,
+      date: selectedDate!,
+      location: locationController.text.trim(),
+      image: selectedImage == null ? null : File(selectedImage!.path),
+    );
 
-      final title = titleController.text.trim();
-      final category = categoryController.text.trim();
-      final description = descriptionController.text.trim();
-      final location = locationController.text.trim();
-      final date = selectedDate!;
+    if (!mounted) return;
 
-      if (isEditing) {
-        final itemId = widget.item?["id"]?.toString();
-        if (itemId == null || itemId.isEmpty) {
-          throw StateError("This report is missing its item ID.");
-        }
-        await service.updateItem(
-          itemId: itemId,
-          title: title,
-          type: selectedType,
-          category: category,
-          description: description,
-          imageUrl: imageUrl,
-          location: location,
-          date: date,
-        );
-      } else {
-        await service.createItem(
-          title: title,
-          type: selectedType,
-          category: category,
-          description: description,
-          imageUrl: imageUrl,
-          location: location,
-          date: date,
-        );
-      }
+    setState(() => isLoading = false);
 
-      if (!mounted) return;
-      setState(() => isLoading = false);
-      await _showFeedback(
-        title: isEditing ? "Report updated" : "Report submitted",
-        message: isEditing
-            ? "Your changes have been saved."
-            : "Your report is now visible to the community.",
-        buttonLabel: "Done",
-      );
-      if (!mounted) return;
-      Navigator.pop(context, true);
+    await _showFeedback(
+      title: "Report submitted",
+      message: "Your report has been submitted successfully.",
+      buttonLabel: "Done",
+    );
+
+    if (!mounted) return;
+    Navigator.pop(context, true);
     } on FirebaseException catch (error) {
       if (!mounted) return;
       setState(() => isLoading = false);
@@ -303,10 +311,73 @@ class _ReportItemState extends State<ReportItem> {
                       ),
                       SizedBox(height: 12),
                       Text("Category", style: AppStyles.style12Medium),
-                      SizedBox(height: 8),
-                      ReportTextField(
-                        hintText: "Bags & accessories",
-                        controller: categoryController,
+                    SizedBox(height: 8),
+
+                    DropdownButtonFormField<CategoryModel>(
+                      value: selectedCategory,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        hintText: "Select category",
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      items: categories.map((category) {
+                        return DropdownMenuItem<CategoryModel>(
+                          value: category,
+                          child: Text(category.name),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        setState(() {
+                          selectedCategory = value;
+                          selectedSubCategory = null;
+                          categoryController.clear();
+                        });
+                      },
+                    ),
+
+                    SizedBox(height: 12),
+
+                    Text("SubCategory", style: AppStyles.style12Medium),
+                    SizedBox(height: 8),
+
+                    DropdownButtonFormField<SubCategoryModel>(
+                      value: selectedSubCategory,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        hintText: "Select subcategory",
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      items: (selectedCategory?.subCategories ?? [])
+                          .map((sub) {
+                        return DropdownMenuItem<SubCategoryModel>(
+                          value: sub,
+                          child: Text(sub.name),
+                        );
+                      }).toList(),
+                      onChanged: selectedCategory == null
+                          ? null
+                          : (value) {
+                              setState(() {
+                                selectedSubCategory = value;
+                                categoryController.text = value?.name ?? "";
+                              });
+                            },
+                    ),
+
+                    if (isCategoriesLoading)
+                      Padding(
+                        padding: EdgeInsets.only(top: 8),
+                        child: CircularProgressIndicator(),
+                      ),
+
+                    if (categoriesError != null)
+                      Text(
+                        categoriesError!,
+                        style: TextStyle(color: Colors.red),
                       ),
                       SizedBox(height: 12),
                       Text("Description", style: AppStyles.style12Medium),

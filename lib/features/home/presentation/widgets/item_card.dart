@@ -43,35 +43,43 @@ class ItemCard extends StatelessWidget {
               padding: const EdgeInsets.all(4.0),
               child: Row(
                 children: [
-                  SizedBox(
-                    width: 100,
-                    height: 100,
-                    child: Image.network(
-                      items[index]["imageUrl"] ?? "",
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Image.asset("assets/images/Leather-wallet-photograph.png");
-                      },
+                  ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: SizedBox(
+                        width: 80,
+                        height: 80,
+                        child: Image.network(
+                          items[index]["imageUrl"] ?? "",
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Image.asset(
+                              "assets/images/Leather-wallet-photograph.png",
+                              fit: BoxFit.cover,
+                            );
+                          },
+                        ),
+                      ),
                     ),
-                  ),
                   SizedBox(width: 14,),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryClr,
-                        borderRadius: BorderRadius.circular(24),
-                      ),
-                      width: 61,
-                      height: 24,
-                      child: Center(child: Text( items[index]["type"] == "found" ? "Found" : "Lost", style: AppStyles.style11Bold.copyWith(color: AppColors.whiteClr),)),
-                      ),
-                      SizedBox(height: 4,),
-                      Text(items[index]["title"] ?? "No title", style: AppStyles.style16Bold,),
-                      Text(items[index]["location"] ?? "No location", style: AppStyles.style12Medium.copyWith(color: AppColors.skipClr)),
-                      Text( items[index]["createdAt"]?.toDate().toString() ?? "Unknown date", style: AppStyles.style12Medium.copyWith(color: AppColors.skipClr)),
-                    ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryClr,
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                        width: 61,
+                        height: 24,
+                        child: Center(child: Text(  items[index]["type"] == "found" ? "Found" : "Lost", style: AppStyles.style11Bold.copyWith(color: AppColors.whiteClr),)),
+                        ),
+                        SizedBox(height: 4,),
+                        Text(items[index]["title"] ?? "No title", style: AppStyles.style16Bold, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        Text(items[index]["location"] ?? "No location", style: AppStyles.style12Medium.copyWith(color: AppColors.skipClr), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        Text(items[index]["date"] ?? "Unknown date", style: AppStyles.style12Medium.copyWith(color: AppColors.skipClr), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ],
+                    ),
                   ),
                 ],
               ),
