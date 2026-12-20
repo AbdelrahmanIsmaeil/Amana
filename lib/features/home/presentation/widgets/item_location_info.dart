@@ -11,14 +11,11 @@ class ItemLocationInfo extends StatelessWidget {
   Widget build(BuildContext context) {
     final location = item["location"]?.toString().trim();
     final rawDate = item["date"];
-    final date = rawDate is Timestamp
-        ? rawDate.toDate()
-        : rawDate is DateTime
-        ? rawDate
-        : rawDate is String
+    final DateTime? date = rawDate is String
         ? DateTime.tryParse(rawDate)
-        : null;
-
+        : rawDate is DateTime
+            ? rawDate
+            : null;
     return Column(
       children: [
         Row(

@@ -26,11 +26,10 @@ class SearchTextField extends StatelessWidget {
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        decoration: BoxDecoration(
+      builder: (context) => Material(
           color: AppColors.whiteClr,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
+          clipBehavior: Clip.antiAlias,
         child: SafeArea(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -43,15 +42,18 @@ class SearchTextField extends StatelessWidget {
                 ),
               ),
               ...filterOptions.map(
-                (option) => ListTile(
-                  title: Text(option),
-                  trailing: selectedFilter == option
-                      ? Icon(Icons.check, color: AppColors.primaryClr)
-                      : null,
-                  onTap: () {
-                    onFilterChanged!(option);
-                    Navigator.pop(context);
-                  },
+                (option) => Material(
+                  color: AppColors.whiteClr,
+                  child: ListTile(
+                    title: Text(option),
+                    trailing: selectedFilter == option
+                        ? Icon(Icons.check, color: AppColors.primaryClr)
+                        : null,
+                    onTap: () {
+                      onFilterChanged!(option);
+                      Navigator.pop(context);
+                    },
+                  ),
                 ),
               ),
               SizedBox(height: 8),

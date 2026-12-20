@@ -2,8 +2,10 @@ import "package:amana/core/themes/app_colors.dart";
 import "package:amana/core/themes/app_styles.dart";
 import "package:amana/features/authentication/data/services/firestore_service.dart";
 import "package:amana/features/home/presentation/screens/item_details_screen.dart";
+import "package:amana/features/reporting/data/services/report_service.dart";
 import "package:amana/features/reporting/presentation/screens/owner_report_details_screen.dart";
 import "package:amana/features/reporting/presentation/widgets/lost_found_toggle.dart";
+import "package:dio/dio.dart";
 import "package:firebase_core/firebase_core.dart";
 import "package:flutter/material.dart";
 
@@ -38,17 +40,28 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
       isReportsLoading = true;
       reportsError = null;
     });
+
     try {
-      final data = await FirestoreService().getMyItems();
+      final data = await ReportService().getMyReports();
+
       if (!mounted) return;
+
       setState(() {
         reports = data;
         isReportsLoading = false;
       });
-    } on FirebaseException catch (error) {
+    } on DioException catch (error) {
       if (!mounted) return;
+
       setState(() {
         reportsError = error.message ?? "Could not load your reports.";
+        isReportsLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        reportsError = error.toString();
         isReportsLoading = false;
       });
     }

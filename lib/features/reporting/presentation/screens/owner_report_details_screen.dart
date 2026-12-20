@@ -1,9 +1,11 @@
 import "package:amana/core/themes/app_colors.dart";
 import "package:amana/core/themes/app_styles.dart";
 import "package:amana/features/authentication/data/services/firestore_service.dart";
+import "package:amana/features/reporting/data/services/report_service.dart";
 import "package:amana/features/reporting/presentation/screens/report_item.dart";
 import "package:amana/features/reporting/presentation/screens/review_claims_screen.dart";
 import "package:cloud_firestore/cloud_firestore.dart";
+import "package:dio/dio.dart";
 import "package:flutter/material.dart";
 
 class OwnerReportDetailsScreen extends StatefulWidget {
@@ -75,20 +77,28 @@ class _OwnerReportDetailsScreenState extends State<OwnerReportDetailsScreen> {
 
   Future<void> _deleteReport() async {
     if (!await _confirmDelete() || !mounted) return;
+
     setState(() => isDeleting = true);
+
     try {
-      await FirestoreService().deleteItem(itemId);
+      await ReportService().deleteReport(itemId);
+
       if (!mounted) return;
+
       await _showFeedback(
         title: "Report deleted",
         message: "Your report has been permanently deleted.",
         buttonLabel: "Done",
       );
+
       if (!mounted) return;
+
       Navigator.pop(context, true);
-    } on FirebaseException catch (error) {
+    } on DioException catch (error) {
       if (!mounted) return;
+
       setState(() => isDeleting = false);
+
       await _showFeedback(
         title: "Couldn't delete report",
         message: error.message ?? "Please try again.",
@@ -96,10 +106,12 @@ class _OwnerReportDetailsScreenState extends State<OwnerReportDetailsScreen> {
       );
     } catch (error) {
       if (!mounted) return;
+
       setState(() => isDeleting = false);
+
       await _showFeedback(
         title: "Couldn't delete report",
-        message: error.toString(),
+        message: "Please try again.",
         buttonLabel: "Done",
       );
     }

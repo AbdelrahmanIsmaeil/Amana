@@ -1,37 +1,42 @@
+
 const itemCategories = [
   "All",
-  "Electronics",
-  "Keys",
-  "Accessories",
+  "Smart",
+  "Emergency",
+  "Vehicles",
+  "Pets",
+  "Personal Accessories",
   "Bags",
-  "Documents",
-  "Wallets",
-  "Clothings",
+  "Valuable items",
+  "golds",
+  "Medical Devices",
+  "Books and Documents",
+  "Tools",
+  "Other",
 ];
 
 bool itemMatchesCategory(Map<String, dynamic> item, String selectedCategory) {
   if (selectedCategory == "All") return true;
 
-  final category = item["category"]?.toString().toLowerCase() ?? "";
-  final filter = selectedCategory.toLowerCase();
-  final normalizedFilter = switch (filter) {
-    "clothings" => "clothing",
-    "accessories" => "accessory",
-    "wallets" => "wallet",
-    "keys" => "key",
-    "bags" => "bag",
-    "documents" => "document",
-    _ => filter,
-  };
+  final category = item["category"]?.toString().toLowerCase().trim() ?? "";
+  final subCategory = item["subCategoryName"]?.toString().toLowerCase().trim() ?? "";
+  final filter = selectedCategory.toLowerCase().trim();
 
-  return category.contains(filter) || category.contains(normalizedFilter);
+  return category == filter || subCategory == filter;
 }
 
 bool itemMatchesSearch(Map<String, dynamic> item, String query) {
   final normalizedQuery = query.trim().toLowerCase();
   if (normalizedQuery.isEmpty) return true;
 
-  return ["title", "category", "location", "description", "type"].any(
+  return [
+    "title",
+    "category",
+    "subCategoryName",
+    "location",
+    "description",
+    "type",
+  ].any(
     (key) =>
         item[key]?.toString().toLowerCase().contains(normalizedQuery) == true,
   );

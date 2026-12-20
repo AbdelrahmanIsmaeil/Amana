@@ -4,11 +4,11 @@ import 'package:amana/core/themes/app_colors.dart';
 import 'package:amana/core/themes/app_styles.dart';
 import 'package:amana/core/utils/item_filters.dart';
 import 'package:amana/core/widgets/search_text_field.dart';
-import 'package:amana/features/authentication/data/services/firestore_service.dart';
 import 'package:amana/features/home/presentation/screens/item_details_screen.dart';
 import 'package:amana/features/lost/presentation/widgets/empty_lost_items.dart';
 import 'package:amana/features/lost/presentation/widgets/no_internet.dart';
 import 'package:amana/features/lost/presentation/widgets/no_search_results.dart';
+import 'package:amana/features/reporting/data/services/report_service.dart';
 import 'package:amana/features/reporting/presentation/screens/report_item.dart';
 import 'package:flutter/material.dart';
 
@@ -29,6 +29,9 @@ class _FoundItemScreenState extends State<FoundItemScreen> {
   String selectedCategory = "All";
   final TextEditingController searchController = TextEditingController();
 
+  bool get showReportButton =>
+      !isLoading && loadError == null && items.isNotEmpty;
+
   List<Map<String, dynamic>> get filteredItems => items
       .where(
         (item) =>
@@ -43,7 +46,7 @@ class _FoundItemScreenState extends State<FoundItemScreen> {
       loadError = null;
     });
     try {
-      final data = await FirestoreService().getItems("found");
+      final data = await ReportService().getFoundReports();
       if (!mounted) return;
       setState(() {
         items = data;
@@ -79,6 +82,22 @@ class _FoundItemScreenState extends State<FoundItemScreen> {
     });
   }
 
+  void handleBack() {
+    if (widget.onBack != null) {
+      widget.onBack!();
+    } else {
+      Navigator.maybePop(context);
+    }
+  }
+
+  Future<void> openReportForm() async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (context) => ReportItem(initialType: "found")),
+    );
+    if (mounted) await loadItems();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -92,7 +111,7 @@ class _FoundItemScreenState extends State<FoundItemScreen> {
             ),
             child: IconButton(
               padding: EdgeInsets.zero,
-              onPressed: widget.onBack,
+              onPressed: handleBack,
               icon: Icon(
                 Icons.arrow_back_ios_new,
                 color: Colors.white,
@@ -164,13 +183,7 @@ class _FoundItemScreenState extends State<FoundItemScreen> {
                     else if (items.isEmpty)
                       EmptyLostItems(
                         itemType: "found",
-                        onReport: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) =>
-                                ReportItem(initialType: "found"),
-                          ),
-                        ),
+                        onReport: openReportForm,
                         imagePath: "assets/icons/no_lost_items.svg",
                       )
                     else if (filteredItems.isEmpty)
@@ -214,25 +227,32 @@ class _FoundItemScreenState extends State<FoundItemScreen> {
                                   children: [
                                     ClipRRect(
                                       borderRadius: BorderRadius.circular(18),
-                                      child: Image.network(
-                                        item["imageUrl"] ?? "",
-                                        width: 100,
-                                        height: 100,
-                                        fit: BoxFit.cover,
-                                        errorBuilder:
-                                            (context, error, stackTrace) {
-                                              log("Image error: $error");
-                                              log(
-                                                "Image URL: ${item["imageUrl"]}",
-                                              );
-                                              return Image.asset(
-                                                "assets/images/Leather-wallet-photograph.png",
-                                                width: 100,
-                                                height: 100,
-                                                fit: BoxFit.cover,
-                                              );
-                                            },
-                                      ),
+                                      child:
+                                          item["imageUrl"] != null &&
+                                              item["imageUrl"]
+                                                  .toString()
+                                                  .isNotEmpty
+                                          ? Image.network(
+                                              item["imageUrl"],
+                                              width: 100,
+                                              height: 100,
+                                              fit: BoxFit.cover,
+                                              errorBuilder:
+                                                  (context, error, stackTrace) {
+                                                    return Image.asset(
+                                                      "assets/images/Leather-wallet-photograph.png",
+                                                      width: 100,
+                                                      height: 100,
+                                                      fit: BoxFit.cover,
+                                                    );
+                                                  },
+                                            )
+                                          : Image.asset(
+                                              "assets/images/Leather-wallet-photograph.png",
+                                              width: 100,
+                                              height: 100,
+                                              fit: BoxFit.cover,
+                                            ),
                                     ),
                                     SizedBox(width: 14),
                                     Expanded(
@@ -287,27 +307,17 @@ class _FoundItemScreenState extends State<FoundItemScreen> {
                           );
                         }),
                       ),
+                    if (showReportButton) SizedBox(height: 150),
                   ],
                 ),
               ),
             ),
-            if (!isLoading &&
-                loadError == null &&
-                items.isNotEmpty &&
-                filteredItems.isNotEmpty)
+            if (showReportButton)
               Positioned(
                 bottom: 115,
                 right: 24,
                 child: ElevatedButton.icon(
-                  onPressed: () {
-                    log("add pressed");
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => ReportItem(initialType: "found"),
-                      ),
-                    );
-                  },
+                  onPressed: openReportForm,
                   icon: Icon(Icons.add, size: 30, color: AppColors.whiteClr),
                   label: Text(
                     "Report found",

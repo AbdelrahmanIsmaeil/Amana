@@ -8,6 +8,8 @@ import 'package:amana/features/authentication/data/services/firestore_service.da
 import 'package:amana/features/home/presentation/widgets/categories_section.dart';
 import 'package:amana/features/home/presentation/widgets/circle_button.dart';
 import 'package:amana/features/home/presentation/widgets/item_card.dart';
+import 'package:amana/features/profile/presentation/screens/profile_screen.dart';
+import 'package:amana/features/reporting/data/services/report_service.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -15,11 +17,12 @@ class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.onLostTap,
-    required this.onFoundTap,
+    required this.onFoundTap,required this.onProfileTap,
   });
 
-  final VoidCallback onLostTap;
-  final VoidCallback onFoundTap;
+  final void Function()? onLostTap;
+  final void Function()? onFoundTap;
+  final void Function()? onProfileTap;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -34,35 +37,38 @@ class _HomeScreenState extends State<HomeScreen> {
   String? loadError;
 
   Future<void> loadItems() async {
+  setState(() {
+    isLoading = true;
+    loadError = null;
+  });
+
+  try {
+    final lostItems = await ReportService().getLostReports();
+    final foundItems = await ReportService().getFoundReports();
+
+    final data = <Map<String, dynamic>>[];
+    data.addAll(lostItems);
+    data.addAll(foundItems);
+
+    if (!mounted) return;
+
     setState(() {
-      isLoading = true;
-      loadError = null;
+      items = data;
+      isLoading = false;
     });
-    try {
-      final lostItems = await FirestoreService().getItems("lost");
-      final foundItems = await FirestoreService().getItems("found");
 
-      final data = <Map<String, dynamic>>[];
-      data.addAll(lostItems);
-      data.addAll(foundItems);
+    log("Home Items Loaded: ${items.length}");
+  } catch (e) {
+    log("Error loading home items: $e");
 
-      if (!mounted) return;
+    if (!mounted) return;
 
-      setState(() {
-        items = data;
-        isLoading = false;
-      });
-    } catch (e) {
-      log("Error loading home items: $e");
-
-      if (!mounted) return;
-
-      setState(() {
-        isLoading = false;
-        loadError = "Could not load items. Please try again.";
-      });
-    }
+    setState(() {
+      isLoading = false;
+      loadError = "Could not load items. Please try again.";
+    });
   }
+}
 
   @override
   void dispose() {
@@ -119,11 +125,14 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                       ),
                     ),
-                    CircleAvatar(
-                      radius: 32,
-                      backgroundColor: AppColors.scaffoldClr,
-                      backgroundImage: AssetImage(
-                        "assets/images/personal-profile.png",
+                    GestureDetector(
+                      onTap: widget.onProfileTap,
+                      child: CircleAvatar(
+                        radius: 32,
+                        backgroundColor: AppColors.scaffoldClr,
+                        backgroundImage: AssetImage(
+                          "assets/images/personal-profile.png",
+                        ),
                       ),
                     ),
                   ],

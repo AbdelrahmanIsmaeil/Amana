@@ -19,25 +19,30 @@ class CategoriesSection extends StatefulWidget {
 
 class _CategoriesSectionState extends State<CategoriesSection> {
   final List<Map<String, String>> categories = [
-    {'icon': 'assets/icons/all.svg', 'name': 'All'},
-    {'icon': 'assets/icons/electronics.svg', 'name': 'Electronics'},
-    {'icon': 'assets/icons/keys.svg', 'name': 'Keys'},
-    {'icon': 'assets/icons/accessories.svg', 'name': 'Accessories'},
-    {'icon': 'assets/icons/bags.svg', 'name': 'Bags'},
-    {'icon': 'assets/icons/documents.svg', 'name': 'Documents'},
-    {'icon': 'assets/icons/wallets.svg', 'name': 'Wallets'},
-    {'icon': 'assets/icons/clothing.svg', 'name': 'Clothings'},
+    {"icon": "assets/icons/all.svg", "name": "All"},
+    {"icon": "assets/icons/electronics.svg", "name": "Smart"},
+    {"icon": "assets/icons/clothing.svg", "name": "Vehicles"},
+    {"icon": "assets/icons/accessories.svg", "name": "Accessories"},
+    {"icon": "assets/icons/keys.svg", "name": "Emergency"},
+    {"icon": "assets/icons/bags.svg", "name": "Bags"},
+    {"icon": "assets/icons/documents.svg", "name": "Books & Documents"},
+    {"icon": "assets/icons/wallets.svg", "name": "Valuable items"},
+    {"icon": "assets/icons/all.svg", "name": "Pets"},
+    {"icon": "assets/icons/all.svg", "name": "golds"},
+    {"icon": "assets/icons/all.svg", "name": "Medical Devices"},
+    {"icon": "assets/icons/all.svg", "name": "Tools"},
+    {"icon": "assets/icons/all.svg", "name": "Other"},
   ];
 
   void _showAllCategories() {
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        decoration: BoxDecoration(
+      builder: (context) => Material(
           color: AppColors.whiteClr,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
+          clipBehavior: Clip.antiAlias,
         child: SafeArea(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -50,24 +55,27 @@ class _CategoriesSectionState extends State<CategoriesSection> {
                 ),
               ),
               ...categories.map(
-                (category) => ListTile(
-                  leading: SvgPicture.asset(
-                    category["icon"]!,
-                    width: 24,
-                    height: 24,
-                    colorFilter: ColorFilter.mode(
-                      AppColors.primaryClr,
-                      BlendMode.srcIn,
+                (category) => Material(
+                  color: AppColors.whiteClr,
+                  child: ListTile(
+                    leading: SvgPicture.asset(
+                      category["icon"]!,
+                      width: 24,
+                      height: 24,
+                      colorFilter: ColorFilter.mode(
+                        AppColors.primaryClr,
+                        BlendMode.srcIn,
+                      ),
                     ),
+                    title: Text(category["name"]!),
+                    trailing: widget.selectedCategory == category["name"]
+                        ? Icon(Icons.check, color: AppColors.primaryClr)
+                        : null,
+                    onTap: () {
+                      widget.onCategorySelected(category["name"]!);
+                      Navigator.pop(context);
+                    },
                   ),
-                  title: Text(category["name"]!),
-                  trailing: widget.selectedCategory == category["name"]
-                      ? Icon(Icons.check, color: AppColors.primaryClr)
-                      : null,
-                  onTap: () {
-                    widget.onCategorySelected(category["name"]!);
-                    Navigator.pop(context);
-                  },
                 ),
               ),
             ],

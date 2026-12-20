@@ -4,7 +4,9 @@ import "package:amana/core/themes/app_colors.dart";
 import "package:amana/core/themes/app_styles.dart";
 import "package:amana/core/utils/validators.dart";
 import "package:amana/core/widgets/custom_text_field.dart";
+import "package:amana/features/authentication/data/services/api_service.dart";
 import "package:amana/features/authentication/data/services/firestore_service.dart";
+import "package:amana/features/authentication/data/services/wasit_auth_service.dart";
 import "package:amana/features/authentication/presentation/screens/forgot_password_screen.dart";
 import "package:amana/features/authentication/presentation/screens/sign_up_screen.dart";
 import "package:amana/features/authentication/presentation/widgets/login_header_section.dart";
@@ -30,7 +32,8 @@ class _LoginScreenState extends State<LoginScreen> {
   bool isVisiable = true, isLoading = false, rememberMe = false;
   final GlobalKey<FormState> myKey = GlobalKey();
   final TextEditingController emailCtl = TextEditingController(), passwordCtl = TextEditingController();
-
+  final WasitAuthService wasitAuthService = WasitAuthService();
+  
   @override
   void dispose() {
     emailCtl.dispose();
@@ -38,38 +41,6 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  Future<void> signInWithGoogle() async {
-    setState(() => isLoading = true);
-    try {
-      final credential = await authService.signInWithGoogle();
-      final user = credential.user;
-      if (user == null) {
-        throw FirebaseAuthException(
-          code: "google-sign-in-failed",
-          message: "Google sign-in did not return a user.",
-        );
-      }
-
-      await FirestoreService().saveUserIfNotExists(user);
-      if (!mounted) return;
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => MainScreen()),
-      );
-    } on FirebaseAuthException catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message ?? "Google sign-in failed.")),
-      );
-    } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString())),
-      );
-    } finally {
-      if (mounted) setState(() => isLoading = false);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -127,23 +98,46 @@ class _LoginScreenState extends State<LoginScreen> {
                           onPressed: () async {
                           if (!myKey.currentState!.validate()) return;
                             setState(() => isLoading = true);
-                            try {
-                              await authService.login(emailCtl.text.trim(), passwordCtl.text.trim());
-                              final user = FirebaseAuth.instance.currentUser!;
+                            try {                              
+                              await authService.login(
+                                emailCtl.text.trim(),
+                                passwordCtl.text.trim(),
+                              );
+
+                              var user = FirebaseAuth.instance.currentUser!;
+
+                              await user.reload();
+                              user = FirebaseAuth.instance.currentUser!;
+
+                              log("Email Verified: ${user.emailVerified}");
+
                               if (!user.emailVerified) {
                                 await user.sendEmailVerification();
                                 await FirestoreService().saveUserIfNotExists(user);
                                 await authService.logout();
+
                                 if (!mounted) return;
+
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(content: Text("Verification email sent. Please check your inbox.")),
                                 );
                                 return;
                               }
+
                               await FirestoreService().saveUserIfNotExists(user);
+
+                              await wasitAuthService.login(
+                                emailCtl.text.trim(),
+                                passwordCtl.text,
+                              );
+
+                              await ApiService.checkToken();
+
                               log("User UID: ${user.uid}");
                               log("Firestore save completed");
+
                               if (!mounted) return;
+
                               Navigator.pushReplacement(
                                 context,
                                 MaterialPageRoute(builder: (context) => MainScreen()),
@@ -167,16 +161,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   OrDivider(),
                   SizedBox(height: 15),
                   LoginSocialSection(
-                    onGooglePressed: isLoading ? null : signInWithGoogle,
-                    onFacebookPressed: isLoading
-                        ? null
-                        : () => ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                "Facebook sign-in is not configured yet.",
-                              ),
-                            ),
-                          ),
+                    onGooglePressed: (){},
+                    onFacebookPressed: (){}
                   ),
                   SizedBox(height: 70),
                   Row(

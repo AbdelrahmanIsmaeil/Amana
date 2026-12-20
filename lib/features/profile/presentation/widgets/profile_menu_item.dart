@@ -15,11 +15,14 @@ class ProfileMenuItem extends StatelessWidget {
   final void Function()? onTap;
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      leading: SvgPicture.asset(iconPath,width: 24, height: 24,),
-      title: Text(title, style: AppStyles.style14Medium),
-      trailing: Icon(Icons.arrow_forward_ios, size: 16, color: AppColors.textSecondaryClr),
-      onTap: onTap,
+    return Material(
+      color: Colors.transparent,
+      child: ListTile(
+        leading: SvgPicture.asset(iconPath,width: 24, height: 24,),
+        title: Text(title, style: AppStyles.style14Medium),
+        trailing: Icon(Icons.arrow_forward_ios, size: 16, color: AppColors.textSecondaryClr),
+        onTap: onTap,
+      ),
     );
   }
 }

@@ -9,6 +9,7 @@ import 'package:amana/features/home/presentation/screens/item_details_screen.dar
 import 'package:amana/features/lost/presentation/widgets/empty_lost_items.dart';
 import 'package:amana/features/lost/presentation/widgets/no_internet.dart';
 import 'package:amana/features/lost/presentation/widgets/no_search_results.dart';
+import 'package:amana/features/reporting/data/services/report_service.dart';
 import 'package:amana/features/reporting/presentation/screens/report_item.dart';
 import 'package:flutter/material.dart';
 
@@ -41,9 +42,7 @@ class _LostItemScreenState extends State<LostItemScreen> {
   Future<void> loadItems() async {
     log("Loading lost items...");
     try {
-      List<Map<String, dynamic>> data = await FirestoreService().getItems(
-        "lost",
-      );
+      List<Map<String, dynamic>> data = await ReportService().getLostReports();
       log("Items loaded: ${data.length}");
       log("Returned types: ${data.map((item) => item["type"]).toList()}");
       log("Returned items: ${data.map((item) => item["title"]).toList()}");

@@ -25,6 +25,7 @@ class _MainScreenState extends State<MainScreen> {
     HomeScreen(
       onLostTap: () => setState(() => selectedIndex = 1),
       onFoundTap: () => setState(() => selectedIndex = 2),
+      onProfileTap: () => setState(() => selectedIndex = 4),
     ),
     LostItemScreen(onBack: () => setState(() => selectedIndex = 0)),
     FoundItemScreen(onBack: () => setState(() => selectedIndex = 0)),

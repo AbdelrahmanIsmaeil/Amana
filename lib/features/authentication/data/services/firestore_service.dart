@@ -261,7 +261,9 @@ class FirestoreService {
         throw FirebaseException(
           plugin: "cloud_firestore",
           code: "failed-precondition",
-          message: "Approve the claim before marking the item returned.",
+          message: 
+          
+          "Approve the claim before marking the item returned.",
         );
       }
 
