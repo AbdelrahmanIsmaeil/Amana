@@ -56,6 +56,7 @@ class ReportService {
         "category": item["categoryName"] ?? "",
         "subCategoryName": item["subCategoryName"] ?? "",
         "imageUrl": imageUrl,
+        "createdById": item["createdById"],
       };
     }).toList();
 
@@ -66,38 +67,41 @@ class ReportService {
     rethrow;
   }
 }
-Future<List<Map<String, dynamic>>> getFoundReports() async {
-  try {
-    final response = await ApiService.dio.get("Reports");
-    final List data = response.data["data"]["data"];
+    Future<List<Map<String, dynamic>>> getFoundReports() async {
+      try {
+        final response = await ApiService.dio.get("Reports");
+        final List data = response.data["data"]["data"];
+        final items = data.where((item) => item["type"] == "FoundItem").map((item) {
+          final images = item["images"] is List ? item["images"] as List : [];
+          final imageUrl = images.isNotEmpty
+              ? "https://wasitkheir.runasp.net${images[0]["imageUrl"]}"
+              : "";
+          return {
+            "id": item["id"],
+            "title": item["title"] ?? "No title",
+            "description": item["description"] ?? "",
+            "type": "found",
+            "status": item["status"],
+            "location": item["locationName"] ?? "Unknown location",
+            "date": item["dateReported"] ?? item["createdAt"] ?? "No date",
+            "category": item["categoryName"] ?? "",
+            "subCategoryName": item["subCategoryName"] ?? "",
+            "imageUrl": imageUrl,
+            "createdById": item["createdById"],
+          };
+        }).toList();
+        if (items.isNotEmpty) {
+          log("Found Report ID: ${items.first["id"]}");
+          log("Found Report Owner: ${items.first["createdById"]}");
+        }
 
-    final items = data.where((item) => item["type"] == "FoundItem").map((item) {
-      final images = item["images"] as List;
-      final imageUrl = images.isNotEmpty
-          ? "https://wasitkheir.runasp.net${images[0]["imageUrl"]}"
-          : "";
-
-      return {
-        "id": item["id"],
-        "title": item["title"] ?? "No title",
-        "description": item["description"] ?? "",
-        "type": "found",
-        "status": item["status"],
-        "location": item["locationName"] ?? "Unknown location",
-        "date": item["dateReported"] ?? item["createdAt"] ?? "No date",
-        "category": item["categoryName"] ?? "",
-        "subCategoryName": item["subCategoryName"] ?? "",
-        "imageUrl": imageUrl,
-      };
-    }).toList();
-
-    log("Found Reports Loaded: ${items.length}");
-    return List<Map<String, dynamic>>.from(items);
-  } catch (e) {
-    log("Get Found Reports Error: $e");
-    rethrow;
-  }
-}
+        log("Found Reports Loaded: ${items.length}");
+        return List<Map<String, dynamic>>.from(items);
+      } catch (e) {
+        log("Get Found Reports Error: $e");
+        rethrow;
+      }
+    }
 
 
   Future<List<Map<String, dynamic>>> getMyReports() async {
@@ -132,7 +136,12 @@ Future<List<Map<String, dynamic>>> getFoundReports() async {
           "category": item["categoryName"] ?? "",
           "subCategoryName": item["subCategoryName"] ?? "",
           "subCategoryId": item["subCategoryId"],
-          "imageUrl": imageUrl,
+          "imageIds": images
+          .where((image) => image["id"] != null)
+          .map((image) => int.tryParse(image["id"].toString()))
+          .whereType<int>()
+          .toList(),
+          "createdById": item["createdById"],
         };
       }).toList();
 
@@ -151,6 +160,56 @@ Future<void> deleteReport(String id) async {
   } on DioException catch (error) {
     log("Delete Status: ${error.response?.statusCode}");
     log("Delete Message: ${error.response?.data}");
+    rethrow;
+  }
+}
+
+Future<void> updateReport({
+  required int id,
+  required String title,
+  required String description,
+  required String type,
+  required int subCategoryId,
+  required DateTime date,
+  required String location,
+  List<int> imageIdsToRemove = const [],
+  File? image,
+}) async {
+  try {
+    final data = FormData.fromMap({
+      "Title": title,
+      "Description": description,
+      "Type": type,
+      "LocationName": location,
+      "SubCategoryId": subCategoryId,
+      "DateReported": date.toUtc().toIso8601String(),
+    });
+
+    for (final imageId in imageIdsToRemove) {
+      data.fields.add(
+        MapEntry("ImageIdsToRemove", imageId.toString()),
+      );
+    }
+
+    if (image != null) {
+      data.files.add(
+        MapEntry(
+          "NewImages",
+          await MultipartFile.fromFile(image.path),
+        ),
+      );
+    }
+
+    final response = await ApiService.dio.put(
+      "Reports/$id",
+      data: data,
+    );
+
+    log("Update Report Status: ${response.statusCode}");
+    log("Update Report Response: ${response.data}");
+  } on DioException catch (error) {
+    log("Update Report Status: ${error.response?.statusCode}");
+    log("Update Report Error: ${error.response?.data}");
     rethrow;
   }
 }

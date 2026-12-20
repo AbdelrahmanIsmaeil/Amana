@@ -3,11 +3,9 @@ import "dart:developer";
 
 import "package:amana/core/themes/app_colors.dart";
 import "package:amana/core/themes/app_styles.dart";
-import "package:amana/features/authentication/data/services/firestore_service.dart";
 import "package:amana/features/reporting/data/services/report_service.dart";
 import "package:amana/features/reporting/presentation/screens/report_item.dart";
 import "package:amana/features/reporting/presentation/screens/review_claims_screen.dart";
-import "package:cloud_firestore/cloud_firestore.dart";
 import "package:dio/dio.dart";
 import "package:flutter/material.dart";
 
@@ -36,7 +34,16 @@ class _OwnerReportDetailsScreenState extends State<OwnerReportDetailsScreen> {
     if (updated != true || !mounted) return;
 
     try {
-      final refreshed = await FirestoreService().getItemById(itemId);
+      final reports = await ReportService().getMyReports();
+
+      Map<String, dynamic>? refreshed;
+
+      for (final report in reports) {
+        if (report["id"].toString() == itemId) {
+          refreshed = report;
+          break;
+        }
+      }
 
       if (!mounted) return;
 
@@ -45,26 +52,28 @@ class _OwnerReportDetailsScreenState extends State<OwnerReportDetailsScreen> {
         return;
       }
 
-      setState(() => item = refreshed);
-    } on FirebaseException catch (error) {
+      setState(() => item = refreshed!);
+    } catch (error) {
+      log("Refresh Report Error: $error");
+
       if (!mounted) return;
 
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text("Couldn't load report"),
-          content: Text(error.message ?? "Please try again."),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text("Done"),
-            ),
-          ],
-        ),
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Couldn't refresh report. Please try again.")),
       );
     }
   }
+  String _formatDate(dynamic value) {
+    if (value == null) return "Date not provided";
 
+    final date = value is DateTime
+        ? value
+        : DateTime.tryParse(value.toString());
+
+    if (date == null) return "Date not provided";
+
+    return "${date.day}/${date.month}/${date.year}";
+  }
   Future<void> _deleteReport() async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -318,7 +327,25 @@ class _OwnerReportDetailsScreenState extends State<OwnerReportDetailsScreen> {
                   SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      "Date · ${item["date"] is DateTime ? "${(item["date"] as DateTime).day} ${(item["date"] as DateTime).month} ${(item["date"] as DateTime).year}" : item["date"] is Timestamp ? "${(item["date"] as Timestamp).toDate().day} ${(item["date"] as Timestamp).toDate().month} ${(item["date"] as Timestamp).toDate().year}" : "Date not provided"}",
+                        "Date · ${_formatDate(item["date"])}",
+                        style: AppStyles.style14Medium.copyWith(
+                          color: AppColors.titleContainerClr,
+                        ),
+                      ),
+                  ),
+                ],
+              ),Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.calendar_today_outlined,
+                    size: 20,
+                    color: AppColors.primaryClr,
+                  ),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      "Date · ${_formatDate(item["date"])}",
                       style: AppStyles.style14Medium.copyWith(
                         color: AppColors.titleContainerClr,
                       ),
@@ -340,15 +367,6 @@ class _OwnerReportDetailsScreenState extends State<OwnerReportDetailsScreen> {
                                 builder: (_) => ReviewClaimsScreen(item: item),
                               ),
                             );
-
-                            if (mounted) {
-                              final refreshed = await FirestoreService()
-                                  .getItemById(itemId);
-
-                              if (refreshed != null && mounted) {
-                                setState(() => item = refreshed);
-                              }
-                            }
                           },
                     child: Text("Claims to review"),
                   ),

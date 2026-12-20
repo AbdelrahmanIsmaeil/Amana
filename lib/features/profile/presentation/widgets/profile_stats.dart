@@ -1,7 +1,7 @@
 import 'package:amana/core/themes/app_colors.dart';
 import 'package:amana/core/themes/app_styles.dart';
 import 'package:amana/features/authentication/data/services/firestore_service.dart';
-import 'package:firebase_core/firebase_core.dart';
+import "package:amana/features/reporting/data/services/report_service.dart";
 import 'package:flutter/material.dart';
 
 class ProfileStats extends StatefulWidget {
@@ -31,11 +31,9 @@ class _ProfileStatsState extends State<ProfileStats> {
     });
 
     try {
-      final service = FirestoreService();
-      final reportsFuture = service.getMyItems();
-      final claimsFuture = service.getMyClaims();
-      final reports = await reportsFuture;
-      final claims = await claimsFuture;
+      final reports = await ReportService().getMyReports();
+      final claims = await FirestoreService().getMyClaims();
+
       if (!mounted) return;
 
       setState(() {
@@ -46,10 +44,11 @@ class _ProfileStatsState extends State<ProfileStats> {
             .length;
         isLoading = false;
       });
-    } on FirebaseException catch (exception) {
+    } catch (exception) {
       if (!mounted) return;
+
       setState(() {
-        error = exception.message ?? "Could not load profile stats.";
+        error = "Could not load profile stats. Please try again.";
         isLoading = false;
       });
     }

@@ -67,14 +67,14 @@ class ApiService {
   static Future<String?> refreshAccessToken() {
     if (refreshing != null) return refreshing!;
 
-    refreshing = _refreshToken();
+    refreshing = refreshToken();
 
     return refreshing!.whenComplete(() {
       refreshing = null;
     });
   }
 
-  static Future<String?> _refreshToken() async {
+  static Future<String?> refreshToken() async {
     try {
       final refreshToken = await storage.read(key: "refreshToken");
 

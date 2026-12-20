@@ -203,45 +203,54 @@ class _ReportItemState extends State<ReportItem> {
         descriptionController.text.trim().isEmpty ||
         locationController.text.trim().isEmpty ||
         selectedDate == null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text("Please fill all fields")));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Please fill all fields")),
+      );
       return;
     }
-
     setState(() => isLoading = true);
     try {
-    await ReportService().createReport(
-      title: titleController.text.trim(),
-      description: descriptionController.text.trim(),
-      type: selectedType == "found" ? "FoundItem" : "LostItem",
-      subCategoryId: selectedSubCategory!.id,
-      date: selectedDate!,
-      location: locationController.text.trim(),
-      image: selectedImage == null ? null : File(selectedImage!.path),
-    );
-
-    if (!mounted) return;
-
-    setState(() => isLoading = false);
-
-    await _showFeedback(
-      title: "Report submitted",
-      message: "Your report has been submitted successfully.",
-      buttonLabel: "Done",
-    );
-
-    if (!mounted) return;
-    Navigator.pop(context, true);
-    } on FirebaseException catch (error) {
+      if (isEditing) {
+        final imageIds = selectedImage == null
+            ? <int>[]
+            : (widget.item?["imageIds"] as List? ?? [])
+                .map((id) => int.tryParse(id.toString()))
+                .whereType<int>()
+                .toList();
+        await ReportService().updateReport(
+          id: int.parse(widget.item!["id"].toString()),
+          title: titleController.text.trim(),
+          description: descriptionController.text.trim(),
+          type: selectedType == "found" ? "FoundItem" : "LostItem",
+          subCategoryId: selectedSubCategory!.id,
+          date: selectedDate!,
+          location: locationController.text.trim(),
+          imageIdsToRemove: imageIds,
+          image: selectedImage == null ? null : File(selectedImage!.path),
+        );
+      } else {
+        await ReportService().createReport(
+          title: titleController.text.trim(),
+          description: descriptionController.text.trim(),
+          type: selectedType == "found" ? "FoundItem" : "LostItem",
+          subCategoryId: selectedSubCategory!.id,
+          date: selectedDate!,
+          location: locationController.text.trim(),
+          image: selectedImage == null ? null : File(selectedImage!.path),
+        );
+      }
       if (!mounted) return;
       setState(() => isLoading = false);
       await _showFeedback(
-        title: isEditing ? "Couldn't save changes" : "Couldn't submit report",
-        message: error.message ?? "Please try again.",
+        title: isEditing ? "Report updated" : "Report submitted",
+        message: isEditing
+            ? "Your report has been updated successfully."
+            : "Your report has been submitted successfully.",
         buttonLabel: "Done",
       );
-    } catch (error) {
       if (!mounted) return;
+      Navigator.pop(context, true);
+    } catch (error) {
       setState(() => isLoading = false);
       await _showFeedback(
         title: isEditing ? "Couldn't save changes" : "Couldn't submit report",
