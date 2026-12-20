@@ -100,30 +100,49 @@ Future<List<Map<String, dynamic>>> getFoundReports() async {
 }
 
 
-Future<List<Map<String, dynamic>>> getMyReports() async {
-  try {
-    final userId = await ApiService.getCurrentUserId();
-    log("Current Wasit User ID: $userId");
+  Future<List<Map<String, dynamic>>> getMyReports() async {
+    try {
+      final userId = await ApiService.getCurrentUserId();
 
-    if (userId == null) {
-      throw Exception("Wasit user ID not found");
+      if (userId == null) {
+        throw Exception("Wasit user ID not found");
+      }
+
+      log("Current Wasit User ID: $userId");
+
+      final response = await ApiService.dio.get("Reports");
+      final List data = response.data["data"]["data"];
+
+      final items = data.where((item) {
+        return item["createdById"]?.toString() == userId;
+      }).map((item) {
+        final images = item["images"] is List ? item["images"] as List : [];
+        final imageUrl = images.isNotEmpty
+            ? "https://wasitkheir.runasp.net${images[0]["imageUrl"]}"
+            : "";
+
+        return {
+          "id": item["id"],
+          "title": item["title"] ?? "No title",
+          "description": item["description"] ?? "",
+          "type": item["type"] == "FoundItem" ? "found" : "lost",
+          "status": item["status"],
+          "location": item["locationName"] ?? "Unknown location",
+          "date": item["dateReported"] ?? item["createdAt"] ?? "No date",
+          "category": item["categoryName"] ?? "",
+          "subCategoryName": item["subCategoryName"] ?? "",
+          "subCategoryId": item["subCategoryId"],
+          "imageUrl": imageUrl,
+        };
+      }).toList();
+
+      log("My Reports Loaded: ${items.length}");
+      return List<Map<String, dynamic>>.from(items);
+    } catch (error) {
+      log("Get My Reports Error: $error");
+      rethrow;
     }
-
-    final response = await ApiService.dio.get("Reports");
-    final data = response.data["data"]["data"] as List;
-
-    final items = data.where((item) {
-      return item["createdById"]?.toString() == userId;
-    }).map((item) {
-      return Map<String, dynamic>.from(item);
-    }).toList();
-
-    return items;
-  } catch (error) {
-    log("Get My Reports Error: $error");
-    rethrow;
   }
-}
 
 Future<void> deleteReport(String id) async {
   try {

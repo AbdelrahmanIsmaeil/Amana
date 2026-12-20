@@ -289,6 +289,7 @@ class _LostItemScreenState extends State<LostItemScreen> {
                               );
                             },
                           ),
+                          SizedBox(height: 100,)
                         ],
                       ),
                   ],

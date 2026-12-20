@@ -58,28 +58,42 @@ class _ReportItemState extends State<ReportItem> {
     loadCategories();
   }
   Future<void> loadCategories() async {
-  setState(() => isCategoriesLoading = true);
-
-  try {
-    final result = await CategoryService().getCategories();
-
-    if (!mounted) return;
-
-    setState(() {
-      categories = result;
-      isCategoriesLoading = false;
-    });
-  } catch (e) {
-    if (!mounted) return;
-
-    setState(() {
-      categoriesError = "Could not load categories";
-      isCategoriesLoading = false;
-    });
-
-    debugPrint("Categories Error: $e");
+    setState(() => isCategoriesLoading = true);
+    try {
+      final result = await CategoryService().getCategories();
+      if (!mounted) return;
+      final subCategoryId = widget.item?["subCategoryId"];
+      CategoryModel? foundCategory;
+      SubCategoryModel? foundSubCategory;
+      if (subCategoryId != null) {
+        for (final category in result) {
+          for (final sub in category.subCategories) {
+            if (sub.id.toString() == subCategoryId.toString()) {
+              foundCategory = category;
+              foundSubCategory = sub;
+              break;
+            }
+          }
+          if (foundSubCategory != null) break;
+        }
+      }
+      setState(() {
+        categories = result;
+        selectedCategory = foundCategory;
+        selectedSubCategory = foundSubCategory;
+        categoryController.text = foundSubCategory?.name ?? "";
+        isCategoriesLoading = false;
+        categoriesError = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        categoriesError = "Could not load categories";
+        isCategoriesLoading = false;
+      });
+      debugPrint("Categories Error: $e");
+    }
   }
-}
 
   DateTime? _dateFrom(Object? value) {
     if (value is Timestamp) return value.toDate();

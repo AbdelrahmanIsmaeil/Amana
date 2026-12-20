@@ -15,7 +15,7 @@ class _ProfileStatsState extends State<ProfileStats> {
   bool isLoading = true;
   String? error;
   int reportsCount = 0;
-  int reunionsCount = 0;
+  int reunionsCount = 0; 
   int claimsCount = 0;
 
   @override
@@ -81,17 +81,17 @@ class _ProfileStatsState extends State<ProfileStats> {
           : Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _StatValue(value: reportsCount, label: "Reports"),
-                _StatValue(value: reunionsCount, label: "Reunions"),
-                _StatValue(value: claimsCount, label: "Claims"),
+               StatValue(value: reportsCount, label: "Reports"),
+               StatValue(value: reunionsCount, label: "Reunions"),
+               StatValue(value: claimsCount, label: "Claims"),
               ],
             ),
     );
   }
 }
 
-class _StatValue extends StatelessWidget {
-  const _StatValue({required this.value, required this.label});
+class StatValue extends StatelessWidget {
+  const StatValue({required this.value, required this.label});
 
   final int value;
   final String label;
