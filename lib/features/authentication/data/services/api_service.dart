@@ -1,4 +1,5 @@
 
+import "dart:convert";
 import "dart:developer";
 
 import "package:dio/dio.dart";
@@ -31,6 +32,31 @@ class ApiService {
 
   static Future<String?> getToken() async {
     return await storage.read(key: "accessToken");
+  }
+  static Future<String?> getCurrentUserId() async {
+    try {
+      final token = await getToken();
+
+      if (token == null || token.isEmpty) return null;
+
+      final parts = token.split(".");
+      if (parts.length != 3) return null;
+
+      final payload = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
+      );
+
+      if (payload is! Map) return null;
+
+      final userId = payload[
+        "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"
+      ] ?? payload["sub"];
+
+      return userId?.toString();
+    } catch (error) {
+      log("Get Wasit User ID Failed: $error");
+      return null;
+    }
   }
 
   static Future<void> deleteTokens() async {

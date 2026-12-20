@@ -99,42 +99,40 @@ Future<List<Map<String, dynamic>>> getFoundReports() async {
   }
 }
 
+
 Future<List<Map<String, dynamic>>> getMyReports() async {
   try {
+    final userId = await ApiService.getCurrentUserId();
+    log("Current Wasit User ID: $userId");
+
+    if (userId == null) {
+      throw Exception("Wasit user ID not found");
+    }
+
     final response = await ApiService.dio.get("Reports");
-    final List data = response.data["data"]["data"];
+    final data = response.data["data"]["data"] as List;
 
     final items = data.where((item) {
-      return item["createdById"].toString() == "84";
+      return item["createdById"]?.toString() == userId;
     }).map((item) {
-      final images = item["images"] as List;
-      final imageUrl = images.isNotEmpty
-          ? "https://wasitkheir.runasp.net${images[0]["imageUrl"]}"
-          : "";
-
-      return {
-        "id": item["id"],
-        "title": item["title"] ?? "No title",
-        "description": item["description"] ?? "",
-        "type": item["type"] == "FoundItem" ? "found" : "lost",
-        "status": item["status"],
-        "location": item["locationName"] ?? "Unknown location",
-        "date": item["dateReported"] ?? item["createdAt"] ?? "No date",
-        "category": item["categoryName"] ?? "",
-        "subCategoryName": item["subCategoryName"] ?? "",
-        "imageUrl": imageUrl,
-      };
+      return Map<String, dynamic>.from(item);
     }).toList();
 
-    log("My Reports Loaded: ${items.length}");
-    return List<Map<String, dynamic>>.from(items);
-  } catch (e) {
-    log("Get My Reports Error: $e");
+    return items;
+  } catch (error) {
+    log("Get My Reports Error: $error");
     rethrow;
   }
 }
+
 Future<void> deleteReport(String id) async {
-  final response = await ApiService.dio.delete("Reports/$id");
-  log("Delete Report Status: ${response.statusCode}");
+  try {
+    final response = await ApiService.dio.delete("Reports/$id");
+    log("Delete Status: ${response.statusCode}");
+  } on DioException catch (error) {
+    log("Delete Status: ${error.response?.statusCode}");
+    log("Delete Message: ${error.response?.data}");
+    rethrow;
+  }
 }
 }

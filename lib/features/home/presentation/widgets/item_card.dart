@@ -53,7 +53,7 @@ class ItemCard extends StatelessWidget {
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) {
                             return Image.asset(
-                              "assets/images/Leather-wallet-photograph.png",
+                              "assets/images/wallet.webp",
                               fit: BoxFit.cover,
                             );
                           },

@@ -248,7 +248,7 @@ class _FoundItemScreenState extends State<FoundItemScreen> {
                                                   },
                                             )
                                           : Image.asset(
-                                              "assets/images/Leather-wallet-photograph.png",
+                                              "assets/images/wallet.webp",
                                               width: 100,
                                               height: 100,
                                               fit: BoxFit.cover,
