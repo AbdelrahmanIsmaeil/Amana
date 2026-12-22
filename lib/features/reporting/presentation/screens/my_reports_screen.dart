@@ -88,7 +88,7 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
     }
   }
 
-  Future<void> _cancelClaim(Map<String, dynamic> claim) async {
+  Future<void> cancelClaim(Map<String, dynamic> claim) async {
     final claimId = claim["id"]?.toString();
     if (claimId == null || claimId.isEmpty) return;
 
@@ -100,11 +100,11 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
         claim["status"] = "cancelled";
         cancellingClaimIds.remove(claimId);
       });
-      await showDialog<void>(
+      await showDialog(
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: Text("Claim cancelled"),
-          content: Text("Your claim has been cancelled."),
+          content: Text("Your claim has been cancelled"),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
@@ -124,14 +124,14 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
     }
   }
 
-  void _openItemDetails(Map<String, dynamic> item) {
+  void openItemDetails(Map<String, dynamic> item) {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => ItemDetailsScreen(item: item)),
     );
   }
 
-  Future<void> _openReportDetails(Map<String, dynamic> item) async {
+  Future<void> openReportDetails(Map<String, dynamic> item) async {
     final deleted = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
@@ -141,12 +141,12 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
     if (deleted == true && mounted) await loadReports();
   }
 
-  Future<void> _showHandoverDetails(Map<String, dynamic> claim) async {
+  Future<void> showHandoverDetails(Map<String, dynamic> claim) async {
     final rawItem = claim["itemData"];
     final item = rawItem is Map<String, dynamic> ? rawItem : null;
     final location = item?["location"]?.toString().trim();
 
-    await showDialog<void>(
+    await showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text("Handover details"),
@@ -165,13 +165,13 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
     );
   }
 
-  Map<String, dynamic>? _itemForClaim(Map<String, dynamic> claim) {
+  Map<String, dynamic>? itemForClaim(Map<String, dynamic> claim) {
     final rawItem = claim["itemData"];
     if (rawItem is Map<String, dynamic>) return rawItem;
     return null;
   }
 
-  Color _claimStatusColor(String status) {
+  Color claimStatusColor(String status) {
     switch (status) {
       case "approved":
         return const Color(0xFF31D1AE);
@@ -186,7 +186,7 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
     }
   }
 
-  String _claimStatusLabel(String status) {
+  String claimStatusLabel(String status) {
     switch (status) {
       case "approved":
         return "Approved";
@@ -201,7 +201,7 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
     }
   }
 
-  String _claimDescription(String status) {
+  String claimDescription(String status) {
     switch (status) {
       case "approved":
         return "You’re one step closer to a reunion.";
@@ -216,7 +216,7 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
     }
   }
 
-  Widget _itemImage(Map<String, dynamic> item, Color color) {
+  Widget itemImage(Map<String, dynamic> item, Color color) {
     final imageUrl = item["imageUrl"]?.toString() ?? "";
     if (imageUrl.isEmpty) {
       return Icon(Icons.image_not_supported_outlined, size: 38, color: color);
@@ -235,7 +235,7 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
     );
   }
 
-  Widget _buildReportCard(Map<String, dynamic> item) {
+  Widget buildReportCard(Map<String, dynamic> item) {
     final isFound = item["type"] == "found";
     final rawStatus = item["status"]?.toString() ?? "unknown";
     final status = switch (rawStatus) {
@@ -250,21 +250,21 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
       _ => AppColors.primaryClr,
     };
 
-    return _buildCard(
+    return buildCard(
       item: item,
       status: status,
       statusColor: statusColor,
       description:
           "${isFound ? "Found" : "Lost"} · ${item["location"] ?? "No location"}",
       actionLabel: "View report",
-      onAction: () => _openReportDetails(item),
+      onAction: () => openReportDetails(item),
       footer: item["category"]?.toString() ?? "No category",
     );
   }
 
-  Widget _buildClaimCard(Map<String, dynamic> claim) {
+  Widget buildClaimCard(Map<String, dynamic> claim) {
     final status = claim["status"]?.toString().toLowerCase() ?? "pending";
-    final statusColor = _claimStatusColor(status);
+    final statusColor = claimStatusColor(status);
     final claimId = claim["id"]?.toString() ?? "";
     final isCancelling = cancellingClaimIds.contains(claimId);
 
@@ -272,28 +272,28 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
     VoidCallback? onAction;
     if (status == "pending") {
       actionLabel = isCancelling ? "Cancelling..." : "Cancel claim";
-      onAction = isCancelling ? null : () => _cancelClaim(claim);
+      onAction = isCancelling ? null : () => cancelClaim(claim);
     } else if (status == "approved") {
       actionLabel = "View handover details";
-      onAction = () => _showHandoverDetails(claim);
+      onAction = () => showHandoverDetails(claim);
     } else {
       actionLabel = "View item";
-      final item = _itemForClaim(claim);
-      onAction = item == null ? null : () => _openItemDetails(item);
+      final item = itemForClaim(claim);
+      onAction = item == null ? null : () => openItemDetails(item);
     }
 
-    return _buildCard(
+    return buildCard(
       item: claim,
-      status: _claimStatusLabel(status),
+      status: claimStatusLabel(status),
       statusColor: statusColor,
-      description: _claimDescription(status),
+      description: claimDescription(status),
       actionLabel: actionLabel,
       onAction: onAction,
       isLoading: isCancelling,
     );
   }
 
-  Widget _buildCard({
+  Widget buildCard({
     required Map<String, dynamic> item,
     required String status,
     required Color statusColor,
@@ -323,7 +323,7 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
                     color: AppColors.surfaceClr,
                     borderRadius: BorderRadius.circular(18),
                   ),
-                  child: _itemImage(item, statusColor),
+                  child:itemImage(item, statusColor),
                 ),
                 SizedBox(width: 14),
                 Expanded(
@@ -498,7 +498,7 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
                 isLoading: isReports ? isReportsLoading : isClaimsLoading,
                 error: isReports ? reportsError : claimsError,
                 items: isReports ? reports : claims,
-                itemBuilder: isReports ? _buildReportCard : _buildClaimCard,
+                itemBuilder: isReports ? buildReportCard : buildClaimCard,
                 emptyMessage: isReports ? "No reports yet" : "No claims yet",
                 onRetry: isReports ? loadReports : loadClaims,
               ),

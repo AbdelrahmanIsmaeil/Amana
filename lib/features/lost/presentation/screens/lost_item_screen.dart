@@ -4,7 +4,6 @@ import 'package:amana/core/themes/app_colors.dart';
 import 'package:amana/core/themes/app_styles.dart';
 import 'package:amana/core/utils/item_filters.dart';
 import 'package:amana/core/widgets/search_text_field.dart';
-import 'package:amana/features/authentication/data/services/firestore_service.dart';
 import 'package:amana/features/home/presentation/screens/item_details_screen.dart';
 import 'package:amana/features/lost/presentation/widgets/empty_lost_items.dart';
 import 'package:amana/features/lost/presentation/widgets/no_internet.dart';
