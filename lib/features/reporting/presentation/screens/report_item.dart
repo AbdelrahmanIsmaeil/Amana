@@ -2,7 +2,6 @@ import "dart:io";
 
 import "package:amana/core/themes/app_colors.dart";
 import "package:amana/core/themes/app_styles.dart";
-import "package:amana/features/authentication/data/services/firestore_service.dart";
 import "package:amana/features/reporting/data/models/category_model.dart";
 import "package:amana/features/reporting/data/services/category_service.dart";
 import "package:amana/features/reporting/data/services/report_service.dart";

@@ -1,5 +1,4 @@
 import 'dart:developer';
-
 import 'package:amana/core/themes/app_colors.dart';
 import 'package:amana/core/themes/app_styles.dart';
 import 'package:amana/core/utils/item_filters.dart';

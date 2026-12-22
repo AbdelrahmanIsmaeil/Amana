@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  AppColors._(); // عشان محدش يعمل instance من الـ class
+  AppColors._();
 
   static const Color scaffoldClr = Color(0xFFF6F7FF);
   static const Color primaryClr = Color(0xFF6B5CF6);

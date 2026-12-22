@@ -5,7 +5,7 @@ import "dart:developer";
 import "package:dio/dio.dart";
 import "package:flutter_secure_storage/flutter_secure_storage.dart";
 
-class ApiService {
+class  ApiService {
   static const FlutterSecureStorage storage = FlutterSecureStorage();
 
   static final Dio dio = Dio(
@@ -129,7 +129,6 @@ class ApiService {
 
     static bool isAuthEndpoint(String path) {
       final url = path.toLowerCase();
-
       return url.contains("auth/login") ||
           url.contains("auth/signup") ||
           url.contains("auth/refresh-token");

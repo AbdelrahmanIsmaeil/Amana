@@ -14,26 +14,42 @@ class ReportService {
     required String location,
     File? image,
   }) async {
-    final data = FormData.fromMap({
-      "Title": title,
-      "Description": description,
-      "Type": type,
-      "LocationName": location,
-      "SubCategoryId": subCategoryId,
-      "DateReported": date.toUtc().toIso8601String(),
-    });
-    if (image != null) {
-      data.files.add(
-        MapEntry(
-          "Images",
-          await MultipartFile.fromFile(image.path),
-        ),
+    try {
+      final data = FormData.fromMap({
+        "Title": title,
+        "Description": description,
+        "Type": type,
+        "LocationName": location,
+        "SubCategoryId": subCategoryId,
+        "DateReported": date.toUtc().toIso8601String(),
+      });
+
+      if (image != null) {
+        data.files.add(
+          MapEntry(
+            "Images",
+            await MultipartFile.fromFile(image.path),
+          ),
+        );
+      }
+
+      log("Request Data: ${data.fields}");
+
+      final response = await ApiService.dio.post(
+        "Reports",
+        data: data,
       );
+
+      log("Status: ${response.statusCode}");
+      log("Response: ${response.data}");
+
+    } on DioException catch (e) {
+      log("ERROR STATUS: ${e.response?.statusCode}");
+      log("ERROR DATA: ${e.response?.data}");
+      log("ERROR MESSAGE: ${e.message}");
     }
-    final response = await ApiService.dio.post("Reports", data: data);
-    log("Report Status: ${response.statusCode}");
-    log("Report Response: ${response.data}");
   }
+
   Future<List<Map<String, dynamic>>> getLostReports() async {
   try {
     final response = await ApiService.dio.get("Reports");
@@ -107,11 +123,9 @@ class ReportService {
   Future<List<Map<String, dynamic>>> getMyReports() async {
     try {
       final userId = await ApiService.getCurrentUserId();
-
       if (userId == null) {
         throw Exception("Wasit user ID not found");
       }
-
       log("Current Wasit User ID: $userId");
 
       final response = await ApiService.dio.get("Reports");
